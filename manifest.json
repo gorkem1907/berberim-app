@@ -1,6 +1,6 @@
 {
-  "name": "Berberim - Akıllı Salon Yönetimi",
-  "short_name": "Berberim",
+  "name": "BARVO – Sesli Berber Asistanı",
+  "short_name": "BARVO",
   "description": "Sesli yapay zekâ destekli berber randevu, kasa, veresiye ve müşteri takip uygulaması",
   "start_url": "/index.html",
   "display": "standalone",
