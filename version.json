@@ -3,8 +3,9 @@
   "apkUrl": "https://github.com/gorkem1907/berberim-app/raw/main/BARVO.apk",
   "notes": "Yeni BARVO logosu, 30 dk/1 saat WhatsApp hatırlatma ve sesli asistan iyileştirmeleri",
   "announcement": {
-  "id": "kampanya_2",
-  "title": "📢 Özel Kampanya",
-  "message": "Yeni müşterilerimize ilk tıraşta %20 indirim!",
-  "url": ""
+    "id": "",
+    "title": "",
+    "message": "",
+    "url": ""
   }
+}
