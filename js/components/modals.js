@@ -1,6 +1,6 @@
 import { store, formatTL, getTodayISO } from '../store.js';
 import { processVoiceCommand } from '../nlp.js';
-import { requestNotificationPermission, sendAppointmentNotification, showReminderPromptBanner } from '../notifications.js';
+import { requestNotificationPermission, sendAppointmentNotification, showReminderPromptBanner, speakTurkish, checkAppUpdate, APP_VERSION } from '../notifications.js';
 
 const modalRoot = () => document.getElementById('modal-root');
 const modalBackdrop = () => document.getElementById('modal-backdrop');
@@ -256,16 +256,8 @@ export function openVoiceModal(onSuccessNavigate, showToast) {
       replyTitle.textContent = res.title;
       replyMsg.textContent = res.message;
 
-      // Speak response if supported
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(res.message);
-          utter.lang = 'tr-TR';
-          utter.rate = 1.05;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
-      }
+      // Speak response if enabled
+      speakTurkish(res.message);
 
       if (res.type === 'action' && res.navigateTo) {
         showToast(res.message, 'success');
@@ -950,7 +942,7 @@ export function openSettingsModal(showToast) {
       </div>
 
       <!-- Hands-Free Wake Word ("Usta") Section -->
-      <div class="bg-white border border-stone-200/80 rounded-2xl p-3.5 space-y-1.5">
+      <div class="bg-white border border-stone-200/80 rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-[13.5px] font-extrabold text-slate-900">🎙️ Eller Serbest ("Usta") Modu</p>
@@ -958,7 +950,14 @@ export function openSettingsModal(showToast) {
           </div>
           <input id="settings-handsfree-toggle" type="checkbox" ${handsFreeEnabled ? 'checked' : ''} class="w-5 h-5 accent-brand-red rounded cursor-pointer" />
         </div>
-        <p class="text-[10.5px] text-stone-400">Varsayılan kapalıdır. Açıkken üstte mikrofon göstergesi görünür.</p>
+        <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+          <div>
+            <p class="text-[13px] font-bold text-slate-900">🔊 Sesli Geri Bildirim</p>
+            <p class="text-[11px] text-stone-500">İşlem sonucunu sesli olarak oku</p>
+          </div>
+          <input id="settings-voice-feedback-toggle" type="checkbox" ${store.state.voiceFeedbackEnabled !== false ? 'checked' : ''} class="w-5 h-5 accent-brand-red rounded cursor-pointer" />
+        </div>
+        <p class="text-[10.5px] text-stone-400">Eller serbest modu varsayılan kapalıdır. Açıkken üstte mikrofon göstergesi görünür.</p>
       </div>
 
       <!-- Kasa PIN Lock Section -->
@@ -990,7 +989,10 @@ export function openSettingsModal(showToast) {
       <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl shadow-md">Ayarları Kaydet</button>
     </form>
 
-    <div class="pt-4 mt-4 border-t border-stone-200">
+    <div class="pt-4 mt-4 border-t border-stone-200 space-y-2">
+      <button id="btn-check-update" type="button" class="w-full py-2.5 rounded-xl bg-stone-100 text-slate-800 font-bold text-[13px] border border-stone-200 hover:bg-stone-200 active:scale-95 transition">
+        🔄 Güncellemeleri Kontrol Et (v${APP_VERSION})
+      </button>
       <button id="btn-reset-kasa" type="button" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[13px] border border-amber-200 hover:bg-amber-100 active:scale-95 transition">
         Kasayı Sıfırla
       </button>
@@ -1052,6 +1054,11 @@ export function openSettingsModal(showToast) {
   document.getElementById('settings-handsfree-toggle')?.addEventListener('change', (e) => {
     store.setHandsFreeEnabled(e.target.checked);
     showToast(e.target.checked ? 'Eller serbest modu ("Usta") açıldı' : 'Eller serbest modu kapatıldı', 'info');
+  });
+
+  document.getElementById('settings-voice-feedback-toggle')?.addEventListener('change', (e) => {
+    store.setVoiceFeedbackEnabled(e.target.checked);
+    showToast(e.target.checked ? 'Sesli geri bildirim açıldı' : 'Sesli geri bildirim kapatıldı', 'info');
   });
 
   document.getElementById('btn-enable-browser-notif')?.addEventListener('click', async (e) => {
@@ -1118,6 +1125,10 @@ export function openSettingsModal(showToast) {
 
     showToast('Ayarlar ve fiyatlar kaydedildi', 'success');
     closeModal();
+  });
+
+  document.getElementById('btn-check-update')?.addEventListener('click', () => {
+    checkAppUpdate(showToast, true);
   });
 
   document.getElementById('btn-reset-kasa')?.addEventListener('click', () => {

@@ -361,7 +361,7 @@ export function processVoiceCommand(rawText) {
     ok: true,
     type: 'action',
     title: 'Randevu Oluşturuldu',
-    message: `${isTomorrow ? 'Yarın' : 'Bugün'} saat ${time} — ${customerName} (${serviceObj.name}, ${formatTL(serviceObj.price)}) eklendi.`,
+    message: `${isTomorrow ? 'Yarın' : 'Bugün'} saat ${time} — ${customerName} randevu oluşturuldu.`,
     navigateTo: 'randevu'
   };
 }

@@ -17,6 +17,23 @@ function saveNotifiedSet(set) {
   } catch {}
 }
 
+export function speakTurkish(text) {
+  if (store.state.voiceFeedbackEnabled === false) return;
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'tr-TR';
+    utter.pitch = 0.92;
+    utter.rate = 0.98;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const trVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('tr'));
+    const preferred = trVoices.find(v => /male|erkek|ahmet|mehmet|emre|tolga/i.test(v.name)) || trVoices[0];
+    if (preferred) utter.voice = preferred;
+    window.speechSynthesis.speak(utter);
+  } catch {}
+}
+
 export function playNotificationChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -77,7 +94,7 @@ export function showReminderPromptBanner({ appt, leadLabel, showToast }) {
 
   const banner = document.createElement('div');
   banner.id = 'appt-reminder-banner';
-  banner.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[65] w-[92%] max-w-[400px] bg-[#1E293B] text-white rounded-2xl p-3.5 shadow-2xl border border-slate-700 toast-enter';
+  banner.className = 'fixed top-16 inset-x-0 mx-auto z-[65] w-[92%] max-w-[400px] bg-[#1E293B] text-white rounded-2xl p-3.5 shadow-2xl border border-slate-700 toast-enter';
   banner.innerHTML = `
     <div class="flex items-start justify-between gap-2">
       <div>
@@ -194,6 +211,85 @@ export function checkUpcomingAppointments(showToast) {
   if (updated) {
     saveNotifiedSet(notified);
   }
+}
+
+export const APP_VERSION = '1.1.0';
+const VERSION_CHECK_URL = 'https://gorkem1907.github.io/berberim-app/version.json';
+
+export async function checkAppUpdate(showToast, manual = false) {
+  try {
+    const res = await fetch(`${VERSION_CHECK_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('fetch_failed');
+    const data = await res.json();
+    if (data && data.announcement && data.announcement.id && data.announcement.message) {
+      const seenKey = 'barvo_seen_announcement_' + data.announcement.id;
+      if (!localStorage.getItem(seenKey)) {
+        showAnnouncementBanner(data.announcement, seenKey);
+      }
+    }
+    if (data && data.version && data.version !== APP_VERSION) {
+      showUpdateBanner(data);
+      return true;
+    } else if (manual && showToast) {
+      showToast(`Uygulamanız güncel (v${APP_VERSION})`, 'success');
+    }
+  } catch {
+    if (manual && showToast) {
+      showToast('Güncelleme kontrol edilemedi (internet bağlantısını kontrol edin)', 'info');
+    }
+  }
+  return false;
+}
+
+function showAnnouncementBanner(ann, seenKey) {
+  document.getElementById('app-announcement-banner')?.remove();
+  const banner = document.createElement('div');
+  banner.id = 'app-announcement-banner';
+  banner.className = 'fixed top-16 inset-x-0 mx-auto z-[64] w-[92%] max-w-[400px] bg-[#1E293B] text-white rounded-2xl p-3.5 shadow-2xl border border-slate-700 toast-enter';
+  banner.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <p class="text-[13px] font-extrabold text-orange-400">${ann.title || '📢 Duyuru'}</p>
+        <p class="text-[12.5px] text-slate-200 mt-0.5">${ann.message}</p>
+      </div>
+      <button id="btn-close-ann" class="w-7 h-7 rounded-full bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+    </div>
+    ${ann.url ? `
+      <div class="mt-2.5">
+        <a href="${ann.url}" target="_blank" rel="noopener" class="w-full py-2 rounded-xl bg-brand-red hover:bg-brand-redDark text-white text-[12px] font-bold flex items-center justify-center">İncele</a>
+      </div>
+    ` : ''}
+  `;
+  document.body.appendChild(banner);
+  banner.querySelector('#btn-close-ann')?.addEventListener('click', () => {
+    try { localStorage.setItem(seenKey, '1'); } catch {}
+    banner.remove();
+  });
+}
+
+function showUpdateBanner(data) {
+  document.getElementById('app-update-banner')?.remove();
+  const banner = document.createElement('div');
+  banner.id = 'app-update-banner';
+  banner.className = 'fixed bottom-24 inset-x-0 mx-auto z-[65] w-[92%] max-w-[400px] bg-[#1E293B] text-white rounded-2xl p-3.5 shadow-2xl border border-slate-700 toast-enter';
+  banner.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <p class="text-[13px] font-extrabold text-orange-400">🚀 Yeni Güncelleme Mevcut (v${data.version})</p>
+        <p class="text-[12px] text-slate-300 mt-0.5">${data.notes || 'Yeni özellikler ve iyileştirmeler hazır.'}</p>
+      </div>
+      <button id="btn-close-update-banner" class="w-7 h-7 rounded-full bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-2 mt-3">
+      <button id="btn-later-update" class="py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-[12px] font-bold">Sonra</button>
+      <a href="${data.apkUrl || 'https://github.com/gorkem1907/berberim-app'}" target="_blank" rel="noopener" class="py-2 rounded-xl bg-brand-red hover:bg-brand-redDark text-white text-[12px] font-bold flex items-center justify-center gap-1">
+        ⬇️ Güncelle
+      </a>
+    </div>
+  `;
+  document.body.appendChild(banner);
+  banner.querySelector('#btn-close-update-banner')?.addEventListener('click', () => banner.remove());
+  banner.querySelector('#btn-later-update')?.addEventListener('click', () => banner.remove());
 }
 
 export function startNotificationScheduler(showToast) {

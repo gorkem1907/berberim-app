@@ -41,6 +41,7 @@ function createInitialState() {
     reminderLeadMinutes: 60, // 15 | 30 | 60
     reminderTemplate: "Merhaba {musteri}, {sure} sonra saat {saat}'te {salon} salonumuzda {hizmet} randevunuz olduğunu hatırlatmak isteriz. Görüşmek üzere!",
     handsFreeEnabled: false,
+    voiceFeedbackEnabled: true,
     kasaPin: '', // empty = no PIN, e.g. '1234' = PIN protected
     selectedDate: today,
     kasaPeriod: 'gun', // 'gun' | 'hafta' | 'ay'
@@ -149,6 +150,11 @@ class Store {
 
   setHandsFreeEnabled(enabled) {
     this.state.handsFreeEnabled = Boolean(enabled);
+    this.notify();
+  }
+
+  setVoiceFeedbackEnabled(enabled) {
+    this.state.voiceFeedbackEnabled = Boolean(enabled);
     this.notify();
   }
 

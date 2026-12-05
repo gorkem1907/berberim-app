@@ -1,5 +1,5 @@
 import { store, formatDateHeader, getTodayISO } from './store.js';
-import { startNotificationScheduler, checkUpcomingAppointments } from './notifications.js';
+import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate } from './notifications.js';
 import { processVoiceCommand } from './nlp.js';
 import { renderRandevuView } from './components/randevu.js';
 import { renderKasaView, lockKasa } from './components/kasa.js';
@@ -25,15 +25,7 @@ const headerShopName = document.getElementById('header-shop-name');
 const headerShopLogo = document.getElementById('header-shop-logo');
 const headerDate = document.getElementById('header-date');
 
-const DEFAULT_LOGO_SVG = `
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="6" cy="6" r="3"/>
-    <circle cx="6" cy="18" r="3"/>
-    <line x1="20" y1="4" x2="8.12" y2="15.88"/>
-    <line x1="14.47" y1="14.48" x2="20" y2="20"/>
-    <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-  </svg>
-`;
+const DEFAULT_LOGO_SVG = `<img src="logo.png" alt="BARVO" class="w-full h-full object-cover" />`;
 
 export function showToast(message, type = 'success') {
   const container = document.getElementById('toast-container');
@@ -112,6 +104,9 @@ store.subscribe(() => {
 // Start 15/30/60-minute appointment notification scheduler
 startNotificationScheduler(showToast);
 
+// Check for app updates on startup
+setTimeout(() => checkAppUpdate(showToast, false), 2500);
+
 // Hands-Free Wake Word ("Usta") Manager
 let handsFreeRecognition = null;
 
@@ -134,29 +129,44 @@ export function syncHandsFreeMode() {
 
   banner?.classList.remove('hidden');
 
-  const handleWakeTranscript = (transcript) => {
-    const lower = (transcript || '').toLocaleLowerCase('tr-TR').trim();
-    if (!lower) return;
-    const ustaIdx = lower.indexOf('usta');
-    if (ustaIdx === -1) return;
+  let waitingForCommand = false;
+  let wakeTimeout = null;
 
-    const afterWake = transcript.slice(ustaIdx + 4).replace(/^[,:\s]+/, '').trim();
-    if (!afterWake) {
-      if (statusText) statusText.textContent = 'Dinliyorum, komutunuzu söyleyin...';
-      return;
+  const handleWakeTranscript = (transcript) => {
+    const raw = (transcript || '').trim();
+    const lower = raw.toLocaleLowerCase('tr-TR');
+    if (!lower) return;
+
+    let commandText = '';
+
+    if (waitingForCommand) {
+      waitingForCommand = false;
+      if (wakeTimeout) { clearTimeout(wakeTimeout); wakeTimeout = null; }
+      const ustaIdx = lower.indexOf('usta');
+      commandText = ustaIdx !== -1
+        ? raw.slice(ustaIdx + 4).replace(/^[,:\s]+/, '').trim() || raw
+        : raw;
+    } else {
+      const ustaIdx = lower.indexOf('usta');
+      if (ustaIdx === -1) return;
+      const afterWake = raw.slice(ustaIdx + 4).replace(/^[,:\s]+/, '').trim();
+      if (!afterWake) {
+        waitingForCommand = true;
+        if (statusText) statusText.textContent = 'Dinliyorum, komutunuzu söyleyin...';
+        if (wakeTimeout) clearTimeout(wakeTimeout);
+        wakeTimeout = setTimeout(() => {
+          waitingForCommand = false;
+          if (statusText) statusText.textContent = 'Eller Serbest Aktif · "Usta" deyin';
+        }, 12000);
+        return;
+      }
+      commandText = afterWake;
     }
 
-    const res = processVoiceCommand(afterWake);
+    const res = processVoiceCommand(commandText);
     if (res.ok) {
       showToast(`${res.title}: ${res.message}`, 'success');
-      if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(res.message);
-          u.lang = 'tr-TR';
-          window.speechSynthesis.speak(u);
-        } catch {}
-      }
+      speakTurkish(res.message);
       if (res.navigateTo) switchTab(res.navigateTo);
     } else {
       showToast(res.message, 'info');
