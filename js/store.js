@@ -43,6 +43,12 @@ function createInitialState() {
     handsFreeEnabled: false,
     voiceFeedbackEnabled: true,
     kasaPin: '', // empty = no PIN, e.g. '1234' = PIN protected
+    subscription: {
+      plan: 'trial', // 'trial' | 'free' | 'pro'
+      trialStartDate: today,
+      trialDays: 14,
+      voiceUsage: { date: today, count: 0 }
+    },
     selectedDate: today,
     kasaPeriod: 'gun', // 'gun' | 'hafta' | 'ay'
     services: [
@@ -62,6 +68,7 @@ function createInitialState() {
     phonebook: [],
     appointments: [],
     transactions: [],
+    notes: [],
   };
 }
 
@@ -161,6 +168,57 @@ class Store {
   setKasaPin(pin) {
     this.state.kasaPin = (pin || '').trim();
     this.notify();
+  }
+
+  getTrialDaysLeft() {
+    const sub = this.state.subscription || { plan: 'trial', trialStartDate: getTodayISO(0), trialDays: 14 };
+    if (sub.plan !== 'trial') return 0;
+    const start = new Date(sub.trialStartDate || getTodayISO(0));
+    const now = new Date(getTodayISO(0));
+    const elapsed = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+    return Math.max(0, (sub.trialDays || 14) - elapsed);
+  }
+
+  isPro() {
+    const sub = this.state.subscription;
+    if (!sub) return true;
+    if (sub.plan === 'pro') return true;
+    if (sub.plan === 'trial' && this.getTrialDaysLeft() > 0) return true;
+    return false;
+  }
+
+  setPlan(plan) {
+    if (!this.state.subscription) {
+      this.state.subscription = { plan, trialStartDate: getTodayISO(0), trialDays: 14, voiceUsage: { date: getTodayISO(0), count: 0 } };
+    } else {
+      this.state.subscription.plan = plan;
+    }
+    this.notify();
+  }
+
+  canUseVoiceCommand() {
+    if (this.isPro()) return { allowed: true, remaining: Infinity };
+    const today = getTodayISO(0);
+    const usage = this.state.subscription?.voiceUsage || { date: today, count: 0 };
+    const count = usage.date === today ? usage.count : 0;
+    const limit = 10;
+    return { allowed: count < limit, remaining: Math.max(0, limit - count) };
+  }
+
+  incrementVoiceUsage() {
+    const today = getTodayISO(0);
+    if (!this.state.subscription) return;
+    if (!this.state.subscription.voiceUsage || this.state.subscription.voiceUsage.date !== today) {
+      this.state.subscription.voiceUsage = { date: today, count: 1 };
+    } else {
+      this.state.subscription.voiceUsage.count += 1;
+    }
+    this.notify();
+  }
+
+  canAddCustomer() {
+    if (this.isPro()) return true;
+    return (this.state.customers || []).length < 30;
   }
 
   getCustomer(name) {
@@ -459,6 +517,37 @@ class Store {
       subtitle: `${member.name} · ${note}`,
       amount: amt
     });
+  }
+
+  addNote(text, reminderDate = '', reminderTime = '') {
+    const clean = (text || '').trim();
+    if (!clean) return null;
+    if (!this.state.notes) this.state.notes = [];
+    const now = new Date();
+    const note = {
+      id: 'n_' + Date.now(),
+      text: clean,
+      pinned: false,
+      reminderDate: reminderDate || '',
+      reminderTime: reminderTime || '',
+      date: getTodayISO(0),
+      time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    };
+    this.state.notes.unshift(note);
+    this.notify();
+    return note;
+  }
+
+  toggleNotePin(noteId) {
+    const n = (this.state.notes || []).find(x => x.id === noteId);
+    if (!n) return;
+    n.pinned = !n.pinned;
+    this.notify();
+  }
+
+  deleteNote(noteId) {
+    this.state.notes = (this.state.notes || []).filter(x => x.id !== noteId);
+    this.notify();
   }
 }
 

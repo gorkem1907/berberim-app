@@ -6,6 +6,7 @@ import { renderKasaView, lockKasa } from './components/kasa.js';
 import { renderVeresiyeView } from './components/veresiye.js';
 import { renderCirakView } from './components/cirak.js';
 import { renderRehberView } from './components/rehber.js';
+import { renderNotlarView } from './components/notlar.js';
 import {
   openVoiceModal,
   openAppointmentDetailModal,
@@ -19,6 +20,7 @@ import {
 } from './components/modals.js';
 
 let currentTab = 'randevu';
+window.__barvoActiveTab = 'randevu';
 
 const mainContent = document.getElementById('main-content');
 const headerShopName = document.getElementById('header-shop-name');
@@ -49,6 +51,7 @@ function switchTab(tab) {
     lockKasa();
   }
   currentTab = tab;
+  window.__barvoActiveTab = tab;
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.classList.toggle('text-brand-red', isActive);
@@ -57,7 +60,12 @@ function switchTab(tab) {
   const rehberBtn = document.getElementById('btn-rehber');
   if (rehberBtn) {
     rehberBtn.classList.toggle('border-brand-red', tab === 'rehber');
-    rehberBtn.classList.toggle('bg-red-50', tab === 'rehber');
+    rehberBtn.classList.toggle('bg-orange-50', tab === 'rehber');
+  }
+  const notlarBtn = document.getElementById('btn-notlar');
+  if (notlarBtn) {
+    notlarBtn.classList.toggle('border-brand-red', tab === 'notlar');
+    notlarBtn.classList.toggle('bg-orange-50', tab === 'notlar');
   }
   render();
 }
@@ -92,6 +100,8 @@ function render() {
     renderCirakView(mainContent, callbacks);
   } else if (currentTab === 'rehber') {
     renderRehberView(mainContent, callbacks);
+  } else if (currentTab === 'notlar') {
+    renderNotlarView(mainContent, callbacks);
   }
 }
 
@@ -230,7 +240,11 @@ document.getElementById('btn-voice-fab')?.addEventListener('click', () => {
   openVoiceModal((targetTab) => switchTab(targetTab), showToast);
 });
 
-// Settings & Rehber Buttons
+// Settings, Rehber & Notlar Buttons
+document.getElementById('btn-notlar')?.addEventListener('click', () => {
+  switchTab(currentTab === 'notlar' ? 'randevu' : 'notlar');
+});
+
 document.getElementById('btn-rehber')?.addEventListener('click', () => {
   switchTab(currentTab === 'rehber' ? 'randevu' : 'rehber');
 });

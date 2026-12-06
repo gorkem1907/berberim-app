@@ -174,6 +174,23 @@ export function syncAndroidAlarms() {
       } catch {}
     }
   }
+
+  // Also schedule Note reminders
+  for (const note of (store.state.notes || [])) {
+    if (!note.reminderDate || !note.reminderTime) continue;
+    const [y, m, d] = note.reminderDate.split('-').map(Number);
+    const [hh, mm] = note.reminderTime.split(':').map(Number);
+    if ([y, m, d, hh, mm].some(isNaN)) continue;
+
+    const triggerAt = new Date(y, m - 1, d, hh, mm, 0).getTime();
+    if (!enabled || triggerAt <= nowMs) {
+      try { window.AndroidReminder.cancelAppointment('note_' + note.id); } catch {}
+    } else {
+      try {
+        window.AndroidReminder.scheduleAppointment('note_' + note.id, '📝 Not Hatırlatması', note.text, triggerAt, '');
+      } catch {}
+    }
+  }
 }
 
 export function checkUpcomingAppointments(showToast) {
@@ -208,19 +225,41 @@ export function checkUpcomingAppointments(showToast) {
     }
   }
 
+  // Check Note reminders due now (within -2 to +1 min window)
+  for (const note of (store.state.notes || [])) {
+    if (!note.reminderDate || !note.reminderTime) continue;
+    const key = `note_${note.id}_${note.reminderDate}_${note.reminderTime}`;
+    if (notified.has(key)) continue;
+
+    const [y, m, d] = note.reminderDate.split('-').map(Number);
+    const [hh, mm] = note.reminderTime.split(':').map(Number);
+    if ([y, m, d, hh, mm].some(isNaN)) continue;
+
+    const targetMs = new Date(y, m - 1, d, hh, mm, 0).getTime();
+    const diffMins = (targetMs - now.getTime()) / 60000;
+    if (diffMins <= 0 && diffMins >= -5) {
+      sendAppointmentNotification({
+        title: '📝 Not Hatırlatması',
+        body: note.text,
+        showToast
+      });
+      notified.add(key);
+      updated = true;
+    }
+  }
+
   if (updated) {
     saveNotifiedSet(notified);
   }
 }
 
 export const APP_VERSION = '1.1.0';
-const VERSION_CHECK_URL = 'https://gorkem1907.github.io/berberim-app/version.json';
+const VERSION_CHECK_URL = 'https://raw.githubusercontent.com/gorkem1907/berberim-app/main/version.json';
 
 export async function checkAppUpdate(showToast, manual = false) {
-  try {
-    const res = await fetch(`${VERSION_CHECK_URL}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error('fetch_failed');
-    const data = await res.json();
+  const url = `${VERSION_CHECK_URL}?t=${Date.now()}`;
+
+  const handleData = (data) => {
     if (data && data.announcement && data.announcement.id && data.announcement.message) {
       const seenKey = 'barvo_seen_announcement_' + data.announcement.id;
       if (!localStorage.getItem(seenKey)) {
@@ -233,6 +272,34 @@ export async function checkAppUpdate(showToast, manual = false) {
     } else if (manual && showToast) {
       showToast(`Uygulamanız güncel (v${APP_VERSION})`, 'success');
     }
+    return false;
+  };
+
+  if (window.AndroidNetwork && typeof window.AndroidNetwork.fetchJson === 'function') {
+    return new Promise((resolve) => {
+      window.onBarvoVersionResult = (jsonStr, err) => {
+        if (err || !jsonStr) {
+          if (manual && showToast) {
+            showToast('Güncelleme kontrol edilemedi (internet bağlantısını kontrol edin)', 'info');
+          }
+          resolve(false);
+          return;
+        }
+        try {
+          resolve(handleData(JSON.parse(jsonStr)));
+        } catch {
+          resolve(false);
+        }
+      };
+      window.AndroidNetwork.fetchJson(url, 'onBarvoVersionResult');
+    });
+  }
+
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('fetch_failed');
+    const data = await res.json();
+    return handleData(data);
   } catch {
     if (manual && showToast) {
       showToast('Güncelleme kontrol edilemedi (internet bağlantısını kontrol edin)', 'info');

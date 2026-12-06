@@ -90,6 +90,26 @@ export function processVoiceCommand(rawText) {
     return { ok: false, message: 'Lütfen bir komut söyleyin veya yazın.' };
   }
 
+  // 0. Action: Not Al / Not Ekle ("Not al jilet alınacak") OR when currently on Notlar tab
+  const isExplicitNote = /^(?:not al|not ekle|not yaz|notum)\b/i.test(lower);
+  const isNotlarTabGeneral = window.__barvoActiveTab === 'notlar' && !/randevu|veresiye|avans|fatura|ne kadar|borç/i.test(lower);
+  if (isExplicitNote || isNotlarTabGeneral) {
+    const noteText = isExplicitNote
+      ? text.replace(/^(?:not al|not ekle|not yaz|notum)[:\s]*/i, '').trim()
+      : text;
+    if (!noteText) {
+      return { ok: false, message: 'Ne not almamı istersiniz? Örn: "Not al jilet alınacak"' };
+    }
+    store.addNote(noteText);
+    return {
+      ok: true,
+      type: 'action',
+      title: 'Not Kaydedildi',
+      message: `"${noteText}" not defterine eklendi.`,
+      navigateTo: 'notlar'
+    };
+  }
+
   // 1. Query: "Bugün ne kadar kazandım?" / "Kasada ne kadar para var?"
   if (/ne kadar kazan|ciro|kasa durum|kasada.*ne kadar|kasa.*ne kadar|ne kadar para|bugün.*kazanç/i.test(lower)) {
     const today = getTodayISO(0);
@@ -239,7 +259,7 @@ export function processVoiceCommand(rawText) {
   }
 
   // 6. Action: Gider / Fatura ("Elektrik faturası 1240 lira")
-  if (/fatura|kira|gider|masraf|elektrik|su |doğalgaz|çay|malzeme/i.test(lower)) {
+  if (!/randevu/i.test(lower) && /(?:^|\s)(fatura(?:sı)?|kira|gider|masraf|elektrik|su|doğalgaz|çay|malzeme)(?=\s|$)/i.test(lower)) {
     const amount = extractAmount(lower);
     if (!amount) {
       return { ok: false, message: 'Gider tutarını anlayamadım. Örn: "Elektrik faturası 1240 lira"' };

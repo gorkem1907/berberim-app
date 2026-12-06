@@ -208,6 +208,8 @@ export function openVoiceModal(onSuccessNavigate, showToast) {
 
 
 
+
+
   const inputEl = document.getElementById('voice-input');
   const micBtn = document.getElementById('voice-mic-btn');
   const statusTitle = document.getElementById('voice-status-title');
@@ -218,7 +220,14 @@ export function openVoiceModal(onSuccessNavigate, showToast) {
   const matchActions = document.getElementById('voice-match-actions');
 
   const executeCommand = (cmd) => {
+    const quota = store.canUseVoiceCommand();
+    if (!quota.allowed) {
+      closeModal();
+      openProPaywallModal('Günlük 10 ücretsiz sesli komut hakkınız doldu.', showToast);
+      return;
+    }
     const res = processVoiceCommand(cmd);
+    if (res.ok) store.incrementVoiceUsage();
     replyBox.classList.remove('hidden');
     matchActions?.classList.add('hidden');
     if (res.ok) {
@@ -462,6 +471,8 @@ export function openAppointmentDetailModal(apptId, showToast) {
 
 
 
+
+
   document.getElementById('btn-detail-hatirlat')?.addEventListener('click', () => {
     openReminderMessageModal({ name: appt.customerName, phone: cust?.phone || '' });
   });
@@ -578,6 +589,8 @@ export function openAddAppointmentModal(showToast) {
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
 
+
+
   const serviceSelect = document.getElementById('select-service');
   const priceInput = document.getElementById('input-price');
   serviceSelect?.addEventListener('change', (e) => {
@@ -622,6 +635,7 @@ export function openAddAppointmentModal(showToast) {
     closeModal();
   });
 }
+
 
 // 4. TRANSACTION MODAL (+ Para Girdi / - Para Çıktı)
 export function openTransactionModal(type, showToast) {
@@ -670,6 +684,8 @@ export function openTransactionModal(type, showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+
+
 
 
 
@@ -779,6 +795,7 @@ export function openTransactionModal(type, showToast) {
   });
 }
 
+
 // 5. VERESIYE ADD MODAL
 export function openVeresiyeModal(showToast) {
   openModalWithHtml(`
@@ -810,6 +827,8 @@ export function openVeresiyeModal(showToast) {
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
 
+
+
   document.getElementById('btn-veresiye-pick-contact')?.addEventListener('click', () => {
     pickFromPhonebook({
       showToast,
@@ -829,6 +848,7 @@ export function openVeresiyeModal(showToast) {
     closeModal();
   });
 }
+
 
 // 6. ADVANCE MODAL (Avans Ver)
 export function openAdvanceModal(staffName, showToast) {
@@ -854,6 +874,8 @@ export function openAdvanceModal(staffName, showToast) {
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
 
+
+
   document.getElementById('form-new-advance')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -862,6 +884,7 @@ export function openAdvanceModal(staffName, showToast) {
     closeModal();
   });
 }
+
 
 // 7. SETTINGS MODAL (Dükkân Adı + Bildirimler + Eller Serbest + Kasa PIN + Hizmetler & Fiyatlar)
 export function openSettingsModal(showToast) {
@@ -879,6 +902,21 @@ export function openSettingsModal(showToast) {
       <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-stone-200/70 text-stone-600 flex items-center justify-center font-bold">✕</button>
     </div>
     <form id="form-settings" class="space-y-4">
+      <!-- Elite BARVO Pro Status Card -->
+      <div id="settings-pro-card" class="bg-[#1E293B] text-white rounded-2xl p-4 shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
+        <div>
+          <p class="text-[11px] font-bold tracking-[0.1em] text-amber-400 uppercase">
+            ${store.state.subscription?.plan === 'pro' ? '👑 BARVO PRO AKTİF' : store.isPro() ? `👑 ÜCRETSİZ DENEME · ${store.getTrialDaysLeft()} GÜN KALDI` : '🆓 ÜCRETSİZ PLAN'}
+          </p>
+          <p class="text-[14px] font-extrabold mt-0.5">
+            ${store.state.subscription?.plan === 'pro' ? 'Tüm Pro özellikler sınırsız açık' : 'Sınırsız Sesli Asistan & WhatsApp Hatırlatma'}
+          </p>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[12px] font-extrabold shrink-0">
+          ${store.state.subscription?.plan === 'pro' ? 'Planım' : 'Pro’ya Geç'}
+        </span>
+      </div>
+
       <div>
         <label class="text-[12px] font-bold text-stone-500">Berber Salonu Adı</label>
         <input name="shopName" value="${store.state.shopName}" class="mt-1 w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold" />
@@ -1000,6 +1038,11 @@ export function openSettingsModal(showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+
+
+  document.getElementById('settings-pro-card')?.addEventListener('click', () => {
+    openProPaywallModal('', showToast);
+  });
 
   document.getElementById('settings-logo-input')?.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -1138,6 +1181,7 @@ export function openSettingsModal(showToast) {
   });
 }
 
+
 // 8. REMINDER MESSAGE MODAL (Empty custom message box for Hatırlat)
 export function openReminderMessageModal({ name, phone }) {
   const cleanPhone = (phone || '').replace(/\D/g, '');
@@ -1216,9 +1260,10 @@ export function openCustomerEditModal(customerName, showToast) {
     ` : ''}
 
     <form id="form-cust-edit" class="space-y-3">
-      <div>
+      <div class="relative">
         <label class="text-[12px] font-bold text-stone-500">Müşteri Adı</label>
-        <input id="cust-edit-name" name="name" required value="${existing ? existing.name : ''}" placeholder="Örn: Görkem Yiğit" class="mt-1 w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold" />
+        <input id="cust-edit-name" name="name" autocomplete="off" required value="${existing ? existing.name : ''}" placeholder="Örn: Görkem Yiğit" class="mt-1 w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold" />
+        <div id="cust-phonebook-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-stone-200 rounded-xl shadow-xl z-20 max-h-44 overflow-y-auto divide-y divide-stone-100"></div>
       </div>
       <div>
         <div class="flex items-center justify-between">
@@ -1245,6 +1290,59 @@ export function openCustomerEditModal(customerName, showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+
+  const custNameInput = document.getElementById('cust-edit-name');
+  const custPhoneInput = document.getElementById('cust-edit-phone');
+  const custSuggestBox = document.getElementById('cust-phonebook-suggestions');
+
+  const renderCustSuggestions = (items) => {
+    if (!custSuggestBox) return;
+    if (!items || items.length === 0) {
+      custSuggestBox.classList.add('hidden');
+      return;
+    }
+    custSuggestBox.innerHTML = items.map(c => `
+      <button type="button" data-name="${c.name.replace(/"/g, '&quot;')}" data-phone="${c.phone.replace(/"/g, '&quot;')}" class="cust-pb-item w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-stone-50">
+        <span class="text-[13.5px] font-bold text-slate-900">📱 ${c.name}</span>
+        <span class="text-[12px] font-semibold text-stone-500">${c.phone}</span>
+      </button>
+    `).join('');
+    custSuggestBox.classList.remove('hidden');
+
+    custSuggestBox.querySelectorAll('.cust-pb-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (custNameInput) custNameInput.value = btn.dataset.name;
+        if (custPhoneInput) custPhoneInput.value = btn.dataset.phone;
+        custSuggestBox.classList.add('hidden');
+      });
+    });
+  };
+
+  custNameInput?.addEventListener('input', (e) => {
+    const q = e.target.value.trim();
+    if (q.length < 2) {
+      custSuggestBox?.classList.add('hidden');
+      return;
+    }
+    if (window.AndroidContacts && typeof window.AndroidContacts.searchContacts === 'function') {
+      window.onBarvoContactSuggestions = (jsonStr) => {
+        try {
+          const list = JSON.parse(jsonStr || '[]');
+          renderCustSuggestions(list);
+        } catch {
+          custSuggestBox?.classList.add('hidden');
+        }
+      };
+      window.AndroidContacts.searchContacts(q, 'onBarvoContactSuggestions');
+    } else {
+      const qLower = q.toLocaleLowerCase('tr-TR');
+      const localMatches = (store.state.phonebook || []).filter(p =>
+        p.name.toLocaleLowerCase('tr-TR').includes(qLower)
+      ).slice(0, 6);
+      renderCustSuggestions(localMatches);
+    }
+  });
+
 
 
 
@@ -1293,11 +1391,91 @@ export function openCustomerEditModal(customerName, showToast) {
       showToast('Müşteri bilgileri güncellendi', 'success');
     } else {
       const debt = Number(fd.get('initialDebt')) || 0;
+      if (!store.canAddCustomer()) {
+        closeModal();
+        openProPaywallModal('Ücretsiz planda en fazla 30 müşteri kaydedebilirsiniz.', showToast);
+        return;
+      }
       const cust = store.ensureCustomer(newName, newPhone);
       if (debt > 0) cust.oldDebt = (cust.oldDebt || 0) + debt;
       store.notify();
       showToast('Yeni müşteri rehbere eklendi', 'success');
     }
+    closeModal();
+  });
+}
+
+// 10. ELITE BARVO PRO PAYWALL MODAL
+export function openProPaywallModal(reason = '', showToast) {
+  const daysLeft = store.getTrialDaysLeft();
+  const isAlreadyPro = store.state.subscription?.plan === 'pro';
+  let selectedBilling = 'yearly';
+
+  openModalWithHtml(`
+    <div class="bg-[#1E293B] text-white -mx-4 -mt-1 px-5 pt-4 pb-5 rounded-b-3xl shadow-lg relative">
+      <button id="close-modal-btn" class="absolute right-4 top-4 w-8 h-8 rounded-full bg-slate-700/80 text-slate-200 flex items-center justify-center font-bold">✕</button>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+        👑 BARVO PRO
+      </div>
+      <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
+      <p class="text-[12.5px] text-slate-300 mt-1.5">
+        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `14 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+      </p>
+    </div>
+
+    <div class="space-y-2.5 mt-4">
+      ${[
+        ['🎙️', 'Sınırsız Sesli Asistan + "Usta" Modu', 'Ellerin doluyken dokunmadan komut ver'],
+        ['💬', 'Otomatik WhatsApp Hatırlatmaları', '30 dk / 1 saat önce tek tıkla hazır mesaj'],
+        ['🔒', 'Kasa PIN Kilidi & Detaylı Raporlar', 'Ortak cihazda ciro ve kasa gizliliği'],
+        ['📖', 'Sınırsız Müşteri, Veresiye & Çırak', 'Sınır olmadan tüm müşterilerini takip et']
+      ].map(([icon, title, sub]) => `
+        <div class="bg-white rounded-2xl p-3 border border-stone-200/80 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-lg shrink-0">${icon}</div>
+          <div>
+            <p class="text-[13px] font-extrabold text-slate-900">${title}</p>
+            <p class="text-[11.5px] text-stone-500">${sub}</p>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 mt-4">
+      <button type="button" data-billing="monthly" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
+        <p class="text-[11px] font-bold text-stone-400 uppercase">AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">99 ₺<span class="text-[11px] font-medium text-stone-500">/ay</span></p>
+      </button>
+      <button type="button" data-billing="yearly" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
+        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">%33 İNDİRİM</span>
+        <p class="text-[11px] font-bold text-amber-800 uppercase">YILLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">790 ₺<span class="text-[11px] font-medium text-stone-500">/yıl</span></p>
+      </button>
+    </div>
+
+    <button id="btn-activate-pro" type="button" class="w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
+      ${isAlreadyPro ? '✅ BARVO Pro Aktif' : '👑 BARVO Pro’ya Geç'}
+    </button>
+  `);
+
+  document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+
+
+  document.querySelectorAll('.billing-plan-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedBilling = btn.dataset.billing;
+      document.querySelectorAll('.billing-plan-btn').forEach(b => {
+        const active = b.dataset.billing === selectedBilling;
+        b.classList.toggle('border-amber-500', active);
+        b.classList.toggle('bg-amber-50/70', active);
+        b.classList.toggle('border-stone-200', !active);
+        b.classList.toggle('bg-white', !active);
+      });
+    });
+  });
+
+  document.getElementById('btn-activate-pro')?.addEventListener('click', () => {
+    store.setPlan('pro');
+    showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
   });
 }
