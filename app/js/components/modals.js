@@ -1408,8 +1408,15 @@ export function openCustomerEditModal(customerName, showToast) {
 // 10. ELITE BARVO PRO PAYWALL MODAL
 export function openProPaywallModal(reason = '', showToast) {
   const daysLeft = store.getTrialDaysLeft();
-  const isAlreadyPro = store.state.subscription?.plan === 'pro';
+  const proDaysLeft = store.getProDaysLeft();
+  const isAlreadyPro = store.state.subscription?.plan === 'pro' && (!store.state.subscription?.proExpiresAt || proDaysLeft > 0);
   let selectedBilling = 'yearly';
+  let deviceId = localStorage.getItem('barvo_device_id');
+  if (!deviceId) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    deviceId = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    localStorage.setItem('barvo_device_id', deviceId);
+  }
 
   openModalWithHtml(`
     <div class="bg-[#1E293B] text-white -mx-4 -mt-1 px-5 pt-4 pb-5 rounded-b-3xl shadow-lg relative">
@@ -1419,7 +1426,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `14 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? (proDaysLeft > 0 ? `BARVO Pro üyeliğiniz aktif · Kalan: ${proDaysLeft} gün.` : 'BARVO Pro üyeliğiniz aktif.') : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1441,62 +1448,40 @@ export function openProPaywallModal(reason = '', showToast) {
     </div>
 
     <div class="grid grid-cols-2 gap-2.5 mt-4">
-      <button type="button" data-billing="1m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
-        <p class="text-[11px] font-bold text-stone-400 uppercase">1 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">399 ₺</p>
-        <p class="text-[10.5px] font-medium text-stone-500">Başlangıç paketi</p>
+      <button type="button" data-billing="monthly" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
+        <p class="text-[11px] font-bold text-stone-400 uppercase">AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">99 ₺<span class="text-[11px] font-medium text-stone-500">/ay</span></p>
       </button>
-      <button type="button" data-billing="3m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
-        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%17 AVANTAJ</span>
-        <p class="text-[11px] font-bold text-stone-500 uppercase">3 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">990 ₺</p>
-        <p class="text-[10.5px] font-medium text-stone-500">Aylık 330 ₺</p>
-      </button>
-      <button type="button" data-billing="6m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
-        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%25 AVANTAJ</span>
-        <p class="text-[11px] font-bold text-stone-500 uppercase">6 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">1.790 ₺</p>
-        <p class="text-[10.5px] font-medium text-stone-500">Aylık 298 ₺</p>
-      </button>
-      <button type="button" data-billing="12m" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
-        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9.5px] font-extrabold">%38 AVANTAJ</span>
-        <p class="text-[11px] font-bold text-amber-800 uppercase">12 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">2.990 ₺</p>
-        <p class="text-[10.5px] font-medium text-amber-800">Aylık 249 ₺</p>
+      <button type="button" data-billing="yearly" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
+        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">%33 İNDİRİM</span>
+        <p class="text-[11px] font-bold text-amber-800 uppercase">YILLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">999 ₺<span class="text-[11px] font-medium text-stone-500">/yıl</span></p>
       </button>
     </div>
 
-    <div class="mt-4 space-y-2.5">
-      ${!isAlreadyPro ? `
-        <a id="btn-wa-pro-code" href="https://wa.me/905447436835?text=${encodeURIComponent('Merhaba, BARVO Pro (12 Aylık - 2.990 ₺) aktivasyon kodu almak istiyorum.')}" target="_blank" rel="noopener" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 flex items-center justify-center gap-2 active:scale-95 transition">
-          💬 WhatsApp ile Pro Kodu Al
-        </a>
-        <div class="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
-          <label class="block text-[11px] font-bold text-stone-500 uppercase">Pro Aktivasyon Kodunuz Varsa Girin</label>
-          <div class="flex gap-2">
-            <input id="input-pro-code" type="text" placeholder="Örn: BARVO-XXXX" class="flex-1 bg-[#F4F3EF] border border-stone-200 rounded-xl px-3 py-2 text-[13px] font-bold uppercase focus:outline-none focus:border-brand-red" />
-            <button id="btn-activate-pro" type="button" class="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-slate-800 text-white text-[12.5px] font-bold active:scale-95 transition">
-              Onayla
-            </button>
-          </div>
+    ${isAlreadyPro ? `
+      <div class="w-full mt-4 bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+        ✅ BARVO Pro Aktif${proDaysLeft > 0 ? ` · Kalan: ${proDaysLeft} gün` : ''}
+      </div>
+    ` : `
+      <a id="btn-whatsapp-pro" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceId}`)}" target="_blank" rel="noopener" class="block text-center w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
+        💬 WhatsApp ile Pro Kodu Al
+      </a>
+      <div class="mt-3 bg-stone-50 border border-stone-200 rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-[11px] font-bold text-stone-500">Aktivasyon kodunuz varsa girin:</p>
+          <span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">Cihaz Kodu: ${deviceId}</span>
         </div>
-      ` : `
-        <div class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
-          ✅ BARVO Pro Aktif
+        <div class="flex gap-2">
+          <input id="pro-code-input" type="text" placeholder="Örn: BARVO-${deviceId}-XXXX" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold uppercase" />
+          <button id="btn-verify-pro-code" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Onayla</button>
         </div>
-      `}
-    </div>
+      </div>
+    `}
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-
-  const planLabels = {
-    '1m': '1 Aylık - 399 ₺',
-    '3m': '3 Aylık - 990 ₺',
-    '6m': '6 Aylık - 1.790 ₺',
-    '12m': '12 Aylık - 2.990 ₺'
-  };
 
   document.querySelectorAll('.billing-plan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1508,21 +1493,34 @@ export function openProPaywallModal(reason = '', showToast) {
         b.classList.toggle('border-stone-200', !active);
         b.classList.toggle('bg-white', !active);
       });
-      const waBtn = document.getElementById('btn-wa-pro-code');
-      if (waBtn) {
-        waBtn.href = `https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (${planLabels[selectedBilling] || '12 Aylık'}) aktivasyon kodu almak istiyorum.`)}`;
-      }
     });
   });
 
-  document.getElementById('btn-activate-pro')?.addEventListener('click', () => {
-    const code = (document.getElementById('input-pro-code')?.value || '').trim().toUpperCase();
-    if (!code || code.length < 6 || !code.startsWith('BARVO')) {
-      showToast('Geçerli bir BARVO Pro kodu girin (Örn: BARVO-...)', 'info');
-      return;
+  document.getElementById('btn-verify-pro-code')?.addEventListener('click', () => {
+    const code = (document.getElementById('pro-code-input')?.value || '').trim().toUpperCase();
+    const matchedDays = (() => {
+      const m = code.match(/^BARVO-([A-Z0-9]{4})-([MY])-([A-Z0-9]{4})$/);
+      if (!m) return 0;
+      const prefix = m[1];
+      const dur = m[2];
+      const sig = m[3];
+      if (prefix !== deviceId) return 0;
+      let h = 2166136261;
+      const str = `${prefix}_${dur}_BARVO_PRO_1907_KEY`;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const expected = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+      if (sig !== expected) return 0;
+      return dur === 'Y' ? 365 : 30;
+    })();
+    if (matchedDays > 0) {
+      store.setPlan('pro', matchedDays);
+      showToast(`👑 BARVO Pro (${matchedDays} gün) aktif edildi!`, 'success');
+      closeModal();
+    } else {
+      showToast('Geçersiz aktivasyon kodu. WhatsApp üzerinden kod alabilirsiniz.', 'error');
     }
-    store.setPlan('pro');
-    showToast('👑 BARVO Pro aktif edildi!', 'success');
-    closeModal();
   });
 }

@@ -46,7 +46,7 @@ function createInitialState() {
     subscription: {
       plan: 'trial', // 'trial' | 'free' | 'pro'
       trialStartDate: today,
-      trialDays: 14,
+      trialDays: 7,
       voiceUsage: { date: today, count: 0 }
     },
     selectedDate: today,
@@ -171,12 +171,12 @@ class Store {
   }
 
   getTrialDaysLeft() {
-    const sub = this.state.subscription || { plan: 'trial', trialStartDate: getTodayISO(0), trialDays: 14 };
+    const sub = this.state.subscription || { plan: 'trial', trialStartDate: getTodayISO(0), trialDays: 7 };
     if (sub.plan !== 'trial') return 0;
     const start = new Date(sub.trialStartDate || getTodayISO(0));
     const now = new Date(getTodayISO(0));
     const elapsed = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-    return Math.max(0, (sub.trialDays || 14) - elapsed);
+    return Math.max(0, (sub.trialDays || 7) - elapsed);
   }
 
   isPro() {

@@ -4,151 +4,73 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BARVO Admin – Pro Kod Üretici</title>
-  <link rel="icon" type="image/png" href="logo.png" />
-  <style>
-    :root {
-      --bg: #0A0908;
-      --surface: #171411;
-      --text: #F3EDE3;
-      --muted: #A8A095;
-      --gold: #C79A5B;
-      --border: rgba(199, 154, 91, 0.25);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
-    }
-    h1 { font-size: 1.35rem; margin-bottom: 6px; color: var(--gold); }
-    p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #0A0908;
-      color: var(--text);
-      font-size: 1rem;
-      margin-bottom: 12px;
-    }
-    button {
-      width: 100%;
-      padding: 13px;
-      border-radius: 12px;
-      border: none;
-      background: var(--gold);
-      color: #0A0908;
-      font-weight: 700;
-      font-size: 0.98rem;
-      cursor: pointer;
-    }
-    button:hover { opacity: 0.92; }
-    .code-box {
-      margin-top: 18px;
-      padding: 16px;
-      background: #0A0908;
-      border: 1px dashed var(--gold);
-      border-radius: 12px;
-      text-align: center;
-      font-family: monospace;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      color: #E2BE87;
-      display: none;
-    }
-    .copy-btn {
-      margin-top: 10px;
-      background: #27221D;
-      color: var(--text);
-      border: 1px solid var(--border);
-      display: none;
-    }
-    .hidden { display: none; }
-  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <div class="card">
-    <div id="loginView">
-      <h1>🔐 BARVO Yönetici Girişi</h1>
-      <p>Pro aktivasyon kodu üretmek için yönetici PIN kodunu girin.</p>
-      <input id="pinInput" type="password" placeholder="Yönetici PIN" />
-      <button onclick="login()">Giriş Yap</button>
+<body class="bg-[#0A0908] text-[#F3EDE3] min-h-screen flex items-center justify-center p-4 font-sans">
+  <div class="w-full max-w-md bg-[#171411] border border-[#C79A5B]/30 rounded-3xl p-6 shadow-2xl space-y-5">
+    <div class="flex items-center gap-3">
+      <img src="logo.png" alt="BARVO" class="w-11 h-11 rounded-xl border border-[#C79A5B]/40" />
+      <div>
+        <h1 class="text-xl font-extrabold tracking-wide text-white">BARVO Admin</h1>
+        <p class="text-xs text-[#A8A095]">Cihaza Özel Pro Kod Üretici</p>
+      </div>
     </div>
 
-    <div id="panelView" class="hidden">
-      <h1>👑 BARVO Pro Kod Üretici</h1>
-      <p>Müşterinin gönderdiği 4 haneli Cihaz Kodunu girin; yalnızca o cihazda çalışan Pro kodu üretilir.</p>
-      <input id="deviceInput" type="text" maxlength="4" placeholder="Müşteri Cihaz Kodu (Örn: K7M2)" style="text-transform: uppercase;" />
-      <select id="durInput" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0A0908;color:var(--text);font-size:1rem;margin-bottom:12px;">
-        <option value="M">30 Gün (Aylık - 99 ₺)</option>
-        <option value="Y" selected>365 Gün (Yıllık - 999 ₺)</option>
-      </select>
-      <button onclick="generateCode()">+ Cihaza Özel Pro Kodu Üret</button>
-      <div id="codeBox" class="code-box"></div>
-      <button id="copyBtn" class="copy-btn" onclick="copyCode()">📋 Kodu Kopyala</button>
+    <div class="space-y-2">
+      <label class="block text-xs font-bold uppercase tracking-wider text-[#C79A5B]">Müşterinin 4 Haneli Cihaz Kodu</label>
+      <input id="device-code-input" type="text" maxlength="4" placeholder="Örn: K7M2" class="w-full bg-[#0A0908] border border-[#C79A5B]/40 rounded-xl px-4 py-3 text-lg font-extrabold tracking-[0.25em] uppercase text-white focus:outline-none focus:border-[#E2BE87]" />
+    </div>
+
+    <button id="btn-generate" class="w-full bg-gradient-to-r from-[#D4A76A] to-[#B08245] text-[#0A0908] font-extrabold py-3.5 rounded-xl shadow-lg active:scale-95 transition">
+      + Cihaza Özel Pro Kodu Üret
+    </button>
+
+    <div id="result-box" class="hidden bg-[#0A0908] border border-emerald-500/40 rounded-2xl p-4 text-center space-y-2">
+      <p class="text-xs font-bold text-emerald-400 uppercase">Üretilen Aktivasyon Kodu</p>
+      <p id="generated-code" class="text-2xl font-extrabold tracking-widest text-white select-all"></p>
+      <button id="btn-copy" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+        📋 Kopyala
+      </button>
     </div>
   </div>
 
   <script>
-    const ADMIN_PIN_HASH = '7c7a08e0013c402e20ba716d08612059c34a55774aa9d41c58c8ee5c6c1104bf';
-
-    async function login() {
-      const val = document.getElementById('pinInput').value.trim();
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(val));
-      const hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-      if (hashHex === ADMIN_PIN_HASH) {
-        document.getElementById('loginView').classList.add('hidden');
-        document.getElementById('panelView').classList.remove('hidden');
-      } else {
-        alert('Hatalı PIN');
+    function computeProSignature(deviceCode) {
+      const secret = 'BARVO_PRO_2026_KEY';
+      let hash = 0;
+      const str = deviceCode.toUpperCase() + ':' + secret;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
       }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let sig = '';
+      let val = Math.abs(hash);
+      for (let i = 0; i < 4; i++) {
+        sig += chars[val % chars.length];
+        val = Math.floor(val / chars.length) + (i * 7 + 3);
+      }
+      return sig;
     }
 
-    function generateCode() {
-      const prefix = (document.getElementById('deviceInput').value || '').trim().toUpperCase();
-      if (!/^[A-Z0-9]{4}$/.test(prefix)) {
-        alert('Lütfen müşterinin 4 haneli Cihaz Kodunu girin (Örn: K7M2).');
+    document.getElementById('btn-generate').addEventListener('click', () => {
+      const code = document.getElementById('device-code-input').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        alert('Lütfen 4 haneli cihaz kodunu girin (Örn: K7M2)');
         return;
       }
-      const dur = document.getElementById('durInput').value;
-      let h = 2166136261;
-      const str = `${prefix}_${dur}_BARVO_PRO_1907_KEY`;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      const sig = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
-      const code = `BARVO-${prefix}-${dur}-${sig}`;
-      const box = document.getElementById('codeBox');
-      box.textContent = code;
-      box.style.display = 'block';
-      document.getElementById('copyBtn').style.display = 'block';
-    }
+      const fullCode = `BARVO-${code}-${computeProSignature(code)}`;
+      document.getElementById('generated-code').textContent = fullCode;
+      document.getElementById('result-box').classList.remove('hidden');
+    });
 
-    function copyCode() {
-      const code = document.getElementById('codeBox').textContent;
-      navigator.clipboard.writeText(code);
-      document.getElementById('copyBtn').textContent = '✓ Kopyalandı!';
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const txt = document.getElementById('generated-code').textContent;
+      navigator.clipboard?.writeText(txt);
+      document.getElementById('btn-copy').textContent = '✅ Kopyalandı';
       setTimeout(() => {
-        document.getElementById('copyBtn').textContent = '📋 Kodu Kopyala';
+        document.getElementById('btn-copy').textContent = '📋 Kopyala';
       }, 1500);
-    }
+    });
   </script>
 </body>
 </html>

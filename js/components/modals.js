@@ -1406,10 +1406,40 @@ export function openCustomerEditModal(customerName, showToast) {
 }
 
 // 10. ELITE BARVO PRO PAYWALL MODAL
+function getDeviceCode() {
+  const key = 'barvo_device_code_v1';
+  let code = '';
+  try { code = localStorage.getItem(key) || ''; } catch {}
+  if (!code || code.length !== 4) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    code = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    try { localStorage.setItem(key, code); } catch {}
+  }
+  return code;
+}
+
+function computeProSignature(deviceCode) {
+  const secret = 'BARVO_PRO_2026_KEY';
+  let hash = 0;
+  const str = deviceCode.toUpperCase() + ':' + secret;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+  }
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let sig = '';
+  let val = Math.abs(hash);
+  for (let i = 0; i < 4; i++) {
+    sig += chars[val % chars.length];
+    val = Math.floor(val / chars.length) + (i * 7 + 3);
+  }
+  return sig;
+}
+
 export function openProPaywallModal(reason = '', showToast) {
   const daysLeft = store.getTrialDaysLeft();
   const isAlreadyPro = store.state.subscription?.plan === 'pro';
-  let selectedBilling = 'yearly';
+  const deviceCode = getDeviceCode();
+  let selectedBilling = '12m';
 
   openModalWithHtml(`
     <div class="bg-[#1E293B] text-white -mx-4 -mt-1 px-5 pt-4 pb-5 rounded-b-3xl shadow-lg relative">
@@ -1419,7 +1449,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `14 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1466,13 +1496,40 @@ export function openProPaywallModal(reason = '', showToast) {
       </button>
     </div>
 
-    <button id="btn-activate-pro" type="button" class="w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
-      ${isAlreadyPro ? '✅ BARVO Pro Aktif' : '👑 BARVO Pro’ya Geç'}
-    </button>
+    <div class="mt-4 space-y-2.5">
+      ${!isAlreadyPro ? `
+        <a id="btn-wa-pro-code" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (12 Aylık - 2.990 ₺) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}" target="_blank" rel="noopener" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 flex items-center justify-center gap-2 active:scale-95 transition">
+          💬 WhatsApp ile Pro Kodu Al
+        </a>
+        <div class="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-stone-500 uppercase">Cihaz Kodunuz</label>
+            <span class="px-2.5 py-0.5 rounded-lg bg-[#1E293B] text-amber-400 text-[12px] font-extrabold tracking-widest">${deviceCode}</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-pro-code" type="text" placeholder="BARVO-${deviceCode}-XXXX" class="flex-1 bg-[#F4F3EF] border border-stone-200 rounded-xl px-3 py-2 text-[13px] font-bold uppercase focus:outline-none focus:border-brand-red" />
+            <button id="btn-activate-pro" type="button" class="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-slate-800 text-white text-[12.5px] font-bold active:scale-95 transition">
+              Onayla
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+          ✅ BARVO Pro Aktif
+        </div>
+      `}
+    </div>
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
+
+  const planLabels = {
+    '1m': '1 Aylık - 399 ₺',
+    '3m': '3 Aylık - 990 ₺',
+    '6m': '6 Aylık - 1.790 ₺',
+    '12m': '12 Aylık - 2.990 ₺'
+  };
 
   document.querySelectorAll('.billing-plan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1484,10 +1541,20 @@ export function openProPaywallModal(reason = '', showToast) {
         b.classList.toggle('border-stone-200', !active);
         b.classList.toggle('bg-white', !active);
       });
+      const waBtn = document.getElementById('btn-wa-pro-code');
+      if (waBtn) {
+        waBtn.href = `https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (${planLabels[selectedBilling] || '12 Aylık'}) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}`;
+      }
     });
   });
 
   document.getElementById('btn-activate-pro')?.addEventListener('click', () => {
+    const code = (document.getElementById('input-pro-code')?.value || '').trim().toUpperCase();
+    const expected = `BARVO-${deviceCode}-${computeProSignature(deviceCode)}`;
+    if (code !== expected) {
+      showToast('Bu kod bu cihaz için geçerli değil!', 'info');
+      return;
+    }
     store.setPlan('pro');
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
