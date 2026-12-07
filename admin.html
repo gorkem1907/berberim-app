@@ -93,8 +93,9 @@
 
     <div id="panelView" class="hidden">
       <h1>👑 BARVO Pro Kod Üretici</h1>
-      <p>Her tıklamada yalnızca bu sisteme özel, benzersiz bir Pro aktivasyon kodu üretilir.</p>
-      <button onclick="generateCode()">+ Yeni Pro Kodu Üret</button>
+      <p>Müşterinin gönderdiği 4 haneli Cihaz Kodunu girin; yalnızca o cihazda çalışan Pro kodu üretilir.</p>
+      <input id="deviceInput" type="text" maxlength="4" placeholder="Müşteri Cihaz Kodu (Örn: K7M2)" style="text-transform: uppercase;" />
+      <button onclick="generateCode()">+ Cihaza Özel Pro Kodu Üret</button>
       <div id="codeBox" class="code-box"></div>
       <button id="copyBtn" class="copy-btn" onclick="copyCode()">📋 Kodu Kopyala</button>
     </div>
@@ -116,10 +117,10 @@
     }
 
     function generateCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let prefix = '';
-      for (let i = 0; i < 4; i++) {
-        prefix += chars[Math.floor(Math.random() * chars.length)];
+      const prefix = (document.getElementById('deviceInput').value || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{4}$/.test(prefix)) {
+        alert('Lütfen müşterinin 4 haneli Cihaz Kodunu girin (Örn: K7M2).');
+        return;
       }
       let h = 2166136261;
       const str = prefix + '_BARVO_PRO_1907_KEY';

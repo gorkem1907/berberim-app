@@ -1410,6 +1410,12 @@ export function openProPaywallModal(reason = '', showToast) {
   const daysLeft = store.getTrialDaysLeft();
   const isAlreadyPro = store.state.subscription?.plan === 'pro';
   let selectedBilling = 'yearly';
+  let deviceId = localStorage.getItem('barvo_device_id');
+  if (!deviceId) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    deviceId = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    localStorage.setItem('barvo_device_id', deviceId);
+  }
 
   openModalWithHtml(`
     <div class="bg-[#1E293B] text-white -mx-4 -mt-1 px-5 pt-4 pb-5 rounded-b-3xl shadow-lg relative">
@@ -1457,13 +1463,16 @@ export function openProPaywallModal(reason = '', showToast) {
         ✅ BARVO Pro Aktif
       </div>
     ` : `
-      <a id="btn-whatsapp-pro" href="https://wa.me/905447436835?text=Merhaba%2C%20BARVO%20Pro%20aktivasyon%20kodu%20almak%20istiyorum." target="_blank" rel="noopener" class="block text-center w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
+      <a id="btn-whatsapp-pro" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceId}`)}" target="_blank" rel="noopener" class="block text-center w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
         💬 WhatsApp ile Pro Kodu Al
       </a>
       <div class="mt-3 bg-stone-50 border border-stone-200 rounded-2xl p-3">
-        <p class="text-[11px] font-bold text-stone-500 mb-2">Aktivasyon kodunuz varsa girin:</p>
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-[11px] font-bold text-stone-500">Aktivasyon kodunuz varsa girin:</p>
+          <span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">Cihaz Kodu: ${deviceId}</span>
+        </div>
         <div class="flex gap-2">
-          <input id="pro-code-input" type="text" placeholder="Örn: BARVO2026PRO" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold uppercase" />
+          <input id="pro-code-input" type="text" placeholder="Örn: BARVO-${deviceId}-XXXX" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold uppercase" />
           <button id="btn-verify-pro-code" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Onayla</button>
         </div>
       </div>
@@ -1493,6 +1502,7 @@ export function openProPaywallModal(reason = '', showToast) {
       if (!m) return false;
       const prefix = m[1];
       const sig = m[2];
+      if (prefix !== deviceId) return false;
       let h = 2166136261;
       const str = prefix + '_BARVO_PRO_1907_KEY';
       for (let i = 0; i < str.length; i++) {
