@@ -1,0 +1,34 @@
+=== GOOGLE PLAY STORE MAĞAZA METİNLERİ ===
+
+1) UYGULAMA ADI (En fazla 30 karakter):
+BARVO – Sesli Berber Asistanı
+
+2) KISA AÇIKLAMA (En fazla 80 karakter):
+Ellerin doluyken konuşarak randevu al, WhatsApp hatırlatma at, kasa ve veresiye tut!
+
+3) TAM AÇIKLAMA:
+BARVO, berber ve kuaförlerin tıraş sırasında elleri doluyken bile tek dokunuşla veya sesli komutla işlerini yönetebilmesi için tasarlanmış akıllı salon asistanıdır.
+
+🎙️ SESLİ ASİSTAN (Tek Dokunuş & "Usta" Modu)
+• "Yarın saat 10'a Ahmet'e saç sakal randevusu oluştur"
+• "Yarın saat 11'deki randevuyu 12'ye al"
+• "Burak 300 lira ödeme yaptı"
+• "Not al jilet ve köpük alınacak"
+• "Kasada ne kadar para var?"
+
+💬 OTOMATİK WHATSAPP HATIRLATMASI
+• Randevulardan 15 dk, 30 dk veya 1 saat önce uygulama kapalıyken bile sizi uyarır.
+• Tek tıkla müşteriye hazır WhatsApp hatırlatma mesajı gönderin (mesaj şablonunu kendiniz düzenleyebilirsiniz).
+
+🔒 ORTAK CİHAZ DOSTU & PIN KİLİTLİ KASA
+• Ana ekranda sadece randevular ve sıradaki müşteri görünür.
+• Kasa ve ciro bilgilerini isteğe bağlı PIN kodu ile koruyabilirsiniz.
+
+📖 VERESİYE, ÇIRAK, REHBER & NOT DEFTERİ
+• Müşterilerin veresiye borçlarını ve kısmi ödemelerini takip edin.
+• Çırak/kalfa hakediş ve avanslarını hesaplayın.
+• Gerçek telefon rehberinizden anında müşteri çekin.
+• Hatırlatmalı not defteri ile malzeme ve müşteri tercihlerini unutmayın.
+
+4) GİZLİLİK POLİTİKASI LİNKİ (GitHub Pages):
+https://gorkem1907.github.io/berberim-app/privacy.html
