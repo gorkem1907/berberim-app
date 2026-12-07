@@ -173,11 +173,81 @@ export function syncHandsFreeMode() {
       commandText = afterWake;
     }
 
+    // Handle pending hands-free match confirmation via voice ("evet" / "hayır")
+    if (window._pendingHandsFreeMatch) {
+      const lower = commandText.toLocaleLowerCase('tr-TR').trim();
+      const pending = window._pendingHandsFreeMatch;
+      if (lower.includes('evet') || lower.includes('tamam') || lower.includes('onayla') || lower.includes('eşleştir')) {
+        window._pendingHandsFreeMatch = null;
+        document.getElementById('hf-match-prompt')?.remove();
+        store.addAppointment({
+          ...pending.apptPayload,
+          customerName: pending.matchedContact.name,
+          phone: pending.matchedContact.phone || ''
+        });
+        store.setSelectedDate(pending.apptPayload.date);
+        showToast(`${pending.matchedContact.name} ile eşleştirildi · Saat ${pending.apptPayload.time} randevu eklendi`, 'success');
+        speakTurkish(`${pending.matchedContact.name} ile eşleştirildi, randevu eklendi.`);
+        switchTab('randevu');
+        if (statusText) statusText.textContent = 'Eller Serbest Aktif · "Usta" deyin';
+        return;
+      }
+      if (lower.includes('hayır') || lower.includes('yeni') || lower.includes('iptal')) {
+        window._pendingHandsFreeMatch = null;
+        document.getElementById('hf-match-prompt')?.remove();
+        store.addAppointment(pending.apptPayload);
+        store.setSelectedDate(pending.apptPayload.date);
+        showToast(`${pending.apptPayload.customerName} için saat ${pending.apptPayload.time} randevu eklendi`, 'success');
+        speakTurkish(`${pending.apptPayload.customerName} için yeni randevu eklendi.`);
+        switchTab('randevu');
+        if (statusText) statusText.textContent = 'Eller Serbest Aktif · "Usta" deyin';
+        return;
+      }
+    }
+
     const res = processVoiceCommand(commandText);
     if (res.ok) {
-      showToast(`${res.title}: ${res.message}`, 'success');
-      speakTurkish(res.message);
-      if (res.navigateTo) switchTab(res.navigateTo);
+      if (res.type === 'confirm_match') {
+        window._pendingHandsFreeMatch = res;
+        speakTurkish(res.message + ' Evet veya hayır deyin.');
+        document.getElementById('hf-match-prompt')?.remove();
+        const box = document.createElement('div');
+        box.id = 'hf-match-prompt';
+        box.className = 'fixed top-16 left-4 right-4 z-[9999] bg-slate-900 text-white border border-amber-400/50 rounded-2xl p-4 shadow-2xl';
+        box.innerHTML = `
+          <div class="text-xs font-bold text-amber-400 mb-1">💡 ${res.title}</div>
+          <div class="text-sm mb-3">${res.message}</div>
+          <div class="flex gap-2">
+            <button id="hf-btn-yes" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold">✓ Evet, Eşleştir</button>
+            <button id="hf-btn-no" class="flex-1 py-2 px-3 rounded-xl bg-slate-700 text-white text-xs font-bold">✕ Hayır, Yeni Ekle</button>
+          </div>
+        `;
+        document.body.appendChild(box);
+        document.getElementById('hf-btn-yes').onclick = () => {
+          window._pendingHandsFreeMatch = null;
+          box.remove();
+          store.addAppointment({
+            ...res.apptPayload,
+            customerName: res.matchedContact.name,
+            phone: res.matchedContact.phone || ''
+          });
+          store.setSelectedDate(res.apptPayload.date);
+          showToast(`${res.matchedContact.name} ile eşleştirildi · Saat ${res.apptPayload.time} randevu eklendi`, 'success');
+          switchTab('randevu');
+        };
+        document.getElementById('hf-btn-no').onclick = () => {
+          window._pendingHandsFreeMatch = null;
+          box.remove();
+          store.addAppointment(res.apptPayload);
+          store.setSelectedDate(res.apptPayload.date);
+          showToast(`${res.apptPayload.customerName} için saat ${res.apptPayload.time} randevu eklendi`, 'success');
+          switchTab('randevu');
+        };
+      } else {
+        showToast(`${res.title}: ${res.message}`, 'success');
+        speakTurkish(res.message);
+        if (res.navigateTo) switchTab(res.navigateTo);
+      }
     } else {
       showToast(res.message, 'info');
     }
