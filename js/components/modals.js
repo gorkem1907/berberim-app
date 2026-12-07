@@ -1441,14 +1441,28 @@ export function openProPaywallModal(reason = '', showToast) {
     </div>
 
     <div class="grid grid-cols-2 gap-2.5 mt-4">
-      <button type="button" data-billing="monthly" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
-        <p class="text-[11px] font-bold text-stone-400 uppercase">AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">99 ₺<span class="text-[11px] font-medium text-stone-500">/ay</span></p>
+      <button type="button" data-billing="1m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
+        <p class="text-[11px] font-bold text-stone-400 uppercase">1 AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">399 ₺</p>
+        <p class="text-[10.5px] font-medium text-stone-500">Başlangıç paketi</p>
       </button>
-      <button type="button" data-billing="yearly" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
-        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">%33 İNDİRİM</span>
-        <p class="text-[11px] font-bold text-amber-800 uppercase">YILLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">790 ₺<span class="text-[11px] font-medium text-stone-500">/yıl</span></p>
+      <button type="button" data-billing="3m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
+        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%17 AVANTAJ</span>
+        <p class="text-[11px] font-bold text-stone-500 uppercase">3 AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">990 ₺</p>
+        <p class="text-[10.5px] font-medium text-stone-500">Aylık 330 ₺</p>
+      </button>
+      <button type="button" data-billing="6m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
+        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%25 AVANTAJ</span>
+        <p class="text-[11px] font-bold text-stone-500 uppercase">6 AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">1.790 ₺</p>
+        <p class="text-[10.5px] font-medium text-stone-500">Aylık 298 ₺</p>
+      </button>
+      <button type="button" data-billing="12m" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
+        <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9.5px] font-extrabold">%38 AVANTAJ</span>
+        <p class="text-[11px] font-bold text-amber-800 uppercase">12 AYLIK</p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">2.990 ₺</p>
+        <p class="text-[10.5px] font-medium text-amber-800">Aylık 249 ₺</p>
       </button>
     </div>
 
