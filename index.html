@@ -2,174 +2,509 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4F3EF" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>BARVO</title>
-  <link rel="manifest" href="manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARVO – Sesli Berber Asistanı</title>
+  <meta name="description" content="Berberler için sesli yapay zekâ destekli randevu, kasa, veresiye ve müşteri takip asistanı." />
+  <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            cream: '#F4F3EF',
-            brand: {
-              red: '#C2410C',
-              redDark: '#9A3412',
-              navy: '#1E293B',
-              green: '#15803D',
-              greenLight: '#DCFCE7',
-              amber: '#B45309',
-              amberLight: '#FEF3C7',
-            }
-          }
-        }
-      }
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0A0A0C;
+      --bg-soft: #121216;
+      --surface: #18181D;
+      --surface-hover: #202027;
+      --text: #F5F5F4;
+      --muted: #A1A1AA;
+      --accent: #EA580C;
+      --accent-glow: rgba(234, 88, 12, 0.28);
+      --gold: #F59E0B;
+      --border: rgba(255, 255, 255, 0.08);
     }
-  </script>
-  <link rel="stylesheet" href="styles.css" />
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    .glow-bg {
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 500px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(10,10,12,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navbar */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: 0.8px;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--accent);
+      color: #fff !important;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600 !important;
+    }
+    .nav-cta:hover { background: #C2410C; }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+      padding: 72px 0 80px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(234, 88, 12, 0.12);
+      border: 1px solid rgba(234, 88, 12, 0.35);
+      color: #FDBA74;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #FB923C 0%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.1rem;
+      max-width: 540px;
+      margin-bottom: 32px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(234, 88, 12, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(234, 88, 12, 0.42);
+    }
+    .btn-glass {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-glass:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    /* Phone Mockup */
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+    .phone-frame {
+      width: 290px;
+      background: #0F0F12;
+      border-radius: 40px;
+      padding: 12px;
+      border: 2px solid rgba(255,255,255,0.14);
+      box-shadow: 0 30px 70px rgba(0,0,0,0.75), 0 0 60px var(--accent-glow);
+      position: relative;
+    }
+    .phone-notch {
+      width: 110px;
+      height: 22px;
+      background: #0F0F12;
+      border-radius: 0 0 14px 14px;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+    .phone-screen {
+      width: 100%;
+      aspect-ratio: 9 / 19.5;
+      border-radius: 30px;
+      overflow: hidden;
+      background: #000;
+    }
+    .phone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.35s ease;
+    }
+
+    /* Section */
+    section { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 48px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .section-head p { color: var(--muted); }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(234, 88, 12, 0.45);
+    }
+    .icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(234, 88, 12, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 1.12rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--muted); font-size: 0.94rem; }
+
+    /* Screenshots Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 20px;
+    }
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.25s, border-color 0.25s;
+    }
+    .shot-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(234, 88, 12, 0.5);
+    }
+    .shot-card img {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+    }
+
+    /* Contact */
+    .contact-box {
+      background: linear-gradient(145deg, #18181D 0%, #111115 100%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 32px;
+      text-align: center;
+    }
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 32px;
+    }
+    .contact-item {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.2s, transform 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .contact-item:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+    .contact-item span.label { font-size: 0.85rem; color: var(--muted); }
+    .contact-item strong { font-size: 1.02rem; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: #FDBA74; text-decoration: none; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-height: 90vh;
+      max-width: 92vw;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; text-align: center; padding: 48px 0; }
+      .hero p { margin-left: auto; margin-right: auto; }
+      .hero-actions { justify-content: center; }
+      .nav-links { display: none; }
+    }
+  </style>
 </head>
-<body class="bg-[#E8E6E0] text-slate-900 font-sans antialiased selection:bg-orange-100">
+<body>
+  <div class="glow-bg"></div>
 
-  <!-- Mobile App Container (centered on desktop, full-screen on mobile) -->
-  <div id="app-shell" class="mx-auto max-w-[430px] min-h-dvh bg-[#F4F3EF] relative shadow-2xl flex flex-col overflow-x-hidden">
-
-    <!-- Top Header -->
-    <header class="sticky top-0 z-20 bg-[#F4F3EF]/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-stone-200/70">
-      <div class="flex items-center gap-2.5">
-        <!-- Barber Pole / Custom Logo Container -->
-        <div id="header-shop-logo" class="w-8 h-8 rounded-xl bg-white shadow-sm border border-stone-200/80 flex items-center justify-center overflow-hidden shrink-0">
-          <svg width="16" height="26" viewBox="0 0 16 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="2" width="10" height="22" rx="5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-            <path d="M3 8L13 4V8L3 12V8Z" fill="#D32F2F"/>
-            <path d="M3 15L13 11V15L3 19V15Z" fill="#1D4ED8"/>
-            <path d="M3 22L13 18V21C13 22.6569 11.6569 24 10 24H6C4.34315 24 3 22.6569 3 21V22Z" fill="#D32F2F"/>
-            <rect x="2" y="1" width="12" height="3" rx="1.5" fill="#64748B"/>
-            <rect x="2" y="22" width="12" height="3" rx="1.5" fill="#64748B"/>
-          </svg>
-        </div>
-        <div>
-          <h1 id="header-shop-name" class="text-[16px] font-extrabold text-slate-900 leading-tight tracking-tight">Berber Ramazan</h1>
-          <p id="header-date" class="text-[11.5px] font-medium text-stone-500 leading-tight"></p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <button id="btn-notlar" aria-label="Not Defteri" class="h-9 px-2.5 rounded-full bg-white border border-stone-200/80 shadow-sm flex items-center gap-1 text-slate-700 hover:text-slate-900 active:scale-95 transition">
-          <span class="text-[13px]">📝</span>
-          <span class="text-[12px] font-bold">Notlar</span>
-        </button>
-
-        <button id="btn-rehber" aria-label="Müşteri Rehberi" class="h-9 px-2.5 rounded-full bg-white border border-stone-200/80 shadow-sm flex items-center gap-1 text-slate-700 hover:text-slate-900 active:scale-95 transition">
-          <svg class="w-4 h-4 text-brand-red" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="text-[12px] font-bold">Rehber</span>
-        </button>
-
-        <button id="btn-settings" aria-label="Ayarlar" class="w-9 h-9 rounded-full bg-white border border-stone-200/80 shadow-sm flex items-center justify-center text-stone-600 hover:text-slate-900 active:scale-95 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- Hands-Free Privacy & Listening Indicator (Hidden by default) -->
-    <div id="handsfree-banner" class="hidden bg-orange-50 border-b border-orange-200 px-4 py-2 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-brand-red animate-pulse"></span>
-        <span id="handsfree-status-text" class="text-[12px] font-bold text-orange-950">Eller Serbest Aktif · "Usta" deyin</span>
-      </div>
-      <button id="btn-stop-handsfree" class="text-[11px] font-bold text-brand-red bg-white border border-orange-200 px-2.5 py-1 rounded-lg">Kapat</button>
-    </div>
-
-    <!-- Main Scrollable Content -->
-    <main id="main-content" class="flex-1 px-4 pt-3 pb-28 space-y-3.5">
-      <!-- Dynamic View Injected Here -->
-    </main>
-
-    <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-white/95 backdrop-blur-md border-t border-stone-200/80 px-2 pb-[env(safe-area-inset-bottom,8px)] pt-1.5">
-      <div class="grid grid-cols-5 items-end relative">
-        <!-- Tab 1: Randevu -->
-        <button data-tab="randevu" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-brand-red">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="text-[11px] font-semibold">Randevu</span>
-        </button>
-
-        <!-- Tab 2: Kasa -->
-        <button data-tab="kasa" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-stone-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="2" y="6" width="20" height="12" rx="2" />
-            <circle cx="12" cy="12" r="2.5" />
-            <path d="M6 12h.01M18 12h.01" stroke-linecap="round" />
-          </svg>
-          <span class="text-[11px] font-semibold">Kasa</span>
-        </button>
-
-        <!-- Center Floating Voice AI Squircle Button -->
-        <div class="flex flex-col items-center justify-center relative -top-2.5">
-          <button id="btn-voice-fab" aria-label="Sesli Asistan" class="w-14 h-14 rounded-2xl bg-brand-red text-white shadow-lg shadow-orange-700/30 flex items-center justify-center border-[3px] border-white hover:bg-brand-redDark active:scale-95 transition-transform">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Tab 4: Veresiye -->
-        <button data-tab="veresiye" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-stone-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span class="text-[11px] font-semibold">Veresiye</span>
-        </button>
-
-        <!-- Tab 5: Çırak -->
-        <button data-tab="cirak" class="nav-tab flex flex-col items-center justify-center py-1 gap-0.5 text-stone-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span class="text-[11px] font-semibold">Çırak</span>
-        </button>
+  <div class="container">
+    <nav>
+      <a class="brand" href="#">
+        <img src="logo.png" alt="BARVO Logo" />
+        <span>BARVO</span>
+      </a>
+      <div class="nav-links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#ekranlar">Ekran Görüntüleri</a>
+        <a href="#iletisim">İletişim</a>
+        <a class="nav-cta" href="https://wa.me/905447436835" target="_blank" rel="noopener">Demo Talep Et</a>
       </div>
     </nav>
 
-    <!-- Modal / Bottom Sheet Backdrop & Container -->
-    <div id="modal-root" class="fixed inset-0 z-50 hidden">
-      <div id="modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity opacity-0"></div>
-      <div id="modal-sheet" class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-[#F7F6F3] rounded-t-[26px] shadow-2xl max-h-[92dvh] flex flex-col transform translate-y-full transition-transform duration-300 ease-out">
-        <!-- Sheet Handle -->
-        <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0">
-          <div class="w-10 h-1 rounded-full bg-stone-300"></div>
-        </div>
-        <div id="modal-content" class="flex-1 overflow-y-auto px-4 pb-6">
-          <!-- Dynamic Modal Content -->
+    <section class="hero">
+      <div>
+        <div class="pill">🎙️ Sesli Yapay Zekâ • Berberlere Özel</div>
+        <h1>Salonunu <span>Sesinle</span> Yönet, İşine Odaklan.</h1>
+        <p>
+          BARVO; eliniz doluyken bile sesli komutlarla randevu alan, kasa ve veresiye
+          hesaplarını tutan, müşterilerinize otomatik WhatsApp hatırlatması gönderen
+          yeni nesil berber asistanıdır.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener">
+            WhatsApp ile Bilgi Al
+          </a>
+          <a class="btn btn-glass" href="BARVO.apk" download>
+            Android APK İndir (v1.1.0)
+          </a>
         </div>
       </div>
-    </div>
 
-    <!-- Toast Notification -->
-    <div id="toast-container" class="fixed top-16 inset-x-0 mx-auto z-[60] w-[92%] max-w-[390px] pointer-events-none flex flex-col items-center gap-2"></div>
+      <div class="phone-wrap">
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <img id="heroPhoneImg" src="assets/screenshots/Screenshot_20261207_101617.jpg" alt="BARVO Uygulama Ekranı" />
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <section id="ozellikler">
+      <div class="section-head">
+        <h2>Neden BARVO?</h2>
+        <p>Berber salonlarının günlük temposuna göre tasarlanmış hızlı, sade ve akıllı araçlar.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="icon-box">🎙️</div>
+          <h3>Sesli Asistan</h3>
+          <p>"Yarın saat 14:00'e Ahmet'e saç kesimi yaz" deyin; BARVO anında randevuyu oluştursun.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">💬</div>
+          <h3>WhatsApp Hatırlatma</h3>
+          <p>Randevudan 30 dakika veya 1 saat önce müşterilerinize tek dokunuşla hatırlatma gönderin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">💳</div>
+          <h3>Kasa &amp; Veresiye</h3>
+          <p>Günlük gelir-gider, nakit/kart dağılımı ve müşteri veresiye bakiyelerini eksiksiz takip edin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">✂️</div>
+          <h3>Müşteri &amp; Çırak Yönetimi</h3>
+          <p>Müşteri geçmişini, rehberi ve ekip performansını tek merkezden kontrol edin.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ekranlar">
+      <div class="section-head">
+        <h2>Uygulama İçi Görünümler</h2>
+        <p>Büyütmek için herhangi bir ekran görüntüsünün üzerine tıklayın.</p>
+      </div>
+      <div class="gallery-grid">
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_101617.jpg" alt="BARVO Ekran 1" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103713.jpg" alt="BARVO Ekran 2" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103728.jpg" alt="BARVO Ekran 3" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103742.jpg" alt="BARVO Ekran 4" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103758.jpg" alt="BARVO Ekran 5" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103932.jpg" alt="BARVO Ekran 6" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103958.jpg" alt="BARVO Ekran 7" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_104012.jpg" alt="BARVO Ekran 8" loading="lazy" /></div>
+      </div>
+    </section>
+
+    <section id="iletisim">
+      <div class="contact-box">
+        <h2>Bizimle İletişime Geçin</h2>
+        <p style="color: var(--muted); max-width: 560px; margin: 10px auto 0;">
+          Salonunuzda BARVO'yu denemek, demo talep etmek veya soru sormak için dilediğiniz kanaldan ulaşabilirsiniz.
+        </p>
+        <div class="contact-grid">
+          <a class="contact-item" href="https://wa.me/905447436835" target="_blank" rel="noopener">
+            <span style="font-size: 1.6rem;">💬</span>
+            <span class="label">WhatsApp Hattı</span>
+            <strong>0544 743 68 35</strong>
+          </a>
+          <a class="contact-item" href="mailto:barvodestek@gmail.com">
+            <span style="font-size: 1.6rem;">✉️</span>
+            <span class="label">E-posta</span>
+            <strong>barvodestek@gmail.com</strong>
+          </a>
+          <a class="contact-item" href="https://instagram.com/barvo.app" target="_blank" rel="noopener">
+            <span style="font-size: 1.6rem;">📸</span>
+            <span class="label">Instagram</span>
+            <strong>@barvo.app</strong>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>© 2026 BARVO – Sesli Berber Asistanı • <a href="privacy.html">Gizlilik Politikası</a></p>
+    </footer>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Önizleme" />
+  </div>
+
   <script>
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const heroShots = [
+      'assets/screenshots/Screenshot_20261207_101617.jpg',
+      'assets/screenshots/Screenshot_20261207_103713.jpg',
+      'assets/screenshots/Screenshot_20261207_103742.jpg',
+      'assets/screenshots/Screenshot_20261207_103932.jpg'
+    ];
+    let idx = 0;
+    const heroImg = document.getElementById('heroPhoneImg');
+    setInterval(() => {
+      idx = (idx + 1) % heroShots.length;
+      heroImg.style.opacity = '0.2';
+      setTimeout(() => {
+        heroImg.src = heroShots[idx];
+        heroImg.style.opacity = '1';
+      }, 220);
+    }, 3800);
+
+    function openLightbox(el) {
+      const src = el.querySelector('img').src;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
     }
   </script>
 </body>
