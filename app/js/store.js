@@ -179,32 +179,19 @@ class Store {
     return Math.max(0, (sub.trialDays || 7) - elapsed);
   }
 
-  getProDaysLeft() {
-    const sub = this.state.subscription || {};
-    if (sub.plan !== 'pro' || !sub.proExpiresAt) return 0;
-    const msLeft = new Date(sub.proExpiresAt).getTime() - Date.now();
-    return Math.max(0, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
-  }
-
   isPro() {
     const sub = this.state.subscription;
     if (!sub) return true;
-    if (sub.plan === 'pro') {
-      if (!sub.proExpiresAt) return true;
-      return this.getProDaysLeft() > 0;
-    }
+    if (sub.plan === 'pro') return true;
     if (sub.plan === 'trial' && this.getTrialDaysLeft() > 0) return true;
     return false;
   }
 
-  setPlan(plan, days = 0) {
+  setPlan(plan) {
     if (!this.state.subscription) {
-      this.state.subscription = { plan, trialStartDate: getTodayISO(0), trialDays: 7, voiceUsage: { date: getTodayISO(0), count: 0 } };
+      this.state.subscription = { plan, trialStartDate: getTodayISO(0), trialDays: 14, voiceUsage: { date: getTodayISO(0), count: 0 } };
     } else {
       this.state.subscription.plan = plan;
-    }
-    if (plan === 'pro' && days > 0) {
-      this.state.subscription.proExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
     }
     this.notify();
   }
