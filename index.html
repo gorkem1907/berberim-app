@@ -4,23 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BARVO – Sesli Berber Asistanı</title>
-  <meta name="description" content="Berberler için sesli yapay zekâ destekli randevu, kasa, veresiye ve müşteri takip asistanı." />
+  <meta name="description" content="Elleriniz makasta, kasanız yerinde. Berberler için sesli yapay zekâ destekli randevu, kasa, veresiye ve müşteri takip asistanı." />
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0A0A0C;
-      --bg-soft: #121216;
-      --surface: #18181D;
-      --surface-hover: #202027;
-      --text: #F5F5F4;
-      --muted: #A1A1AA;
-      --accent: #EA580C;
-      --accent-glow: rgba(234, 88, 12, 0.28);
-      --gold: #F59E0B;
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: #0A0908;
+      --bg-soft: #12100E;
+      --surface: #171411;
+      --surface-hover: #1F1B17;
+      --text: #F3EDE3;
+      --muted: #A8A095;
+      --gold: #C79A5B;
+      --gold-light: #E2BE87;
+      --gold-glow: rgba(199, 154, 91, 0.22);
+      --border: rgba(199, 154, 91, 0.18);
+      --border-soft: rgba(243, 237, 227, 0.08);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -28,17 +29,18 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
       overflow-x: hidden;
     }
+    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
     .glow-bg {
       position: fixed;
-      top: -200px;
+      top: -220px;
       left: 50%;
       transform: translateX(-50%);
-      width: 900px;
-      height: 500px;
-      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(10,10,12,0) 70%);
+      width: 920px;
+      height: 520px;
+      background: radial-gradient(circle, var(--gold-glow) 0%, rgba(10,9,8,0) 70%);
       pointer-events: none;
       z-index: 0;
     }
@@ -56,7 +58,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 20px 0;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--border-soft);
     }
     .brand {
       display: flex;
@@ -64,37 +66,37 @@
       gap: 12px;
       text-decoration: none;
       color: var(--text);
-      font-weight: 800;
+      font-weight: 700;
       font-size: 1.35rem;
-      letter-spacing: 0.8px;
+      letter-spacing: 2.5px;
     }
     .brand img {
       width: 42px;
       height: 42px;
-      border-radius: 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 24px;
     }
     .nav-links a {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 500;
       transition: color 0.2s;
     }
-    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover { color: var(--gold-light); }
     .nav-cta {
-      background: var(--accent);
-      color: #fff !important;
+      background: var(--gold);
+      color: #0A0908 !important;
       padding: 10px 18px;
       border-radius: 10px;
-      font-weight: 600 !important;
+      font-weight: 700 !important;
     }
-    .nav-cta:hover { background: #C2410C; }
+    .nav-cta:hover { background: var(--gold-light); }
 
     /* Hero */
     .hero {
@@ -108,30 +110,30 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(234, 88, 12, 0.12);
-      border: 1px solid rgba(234, 88, 12, 0.35);
-      color: #FDBA74;
+      background: rgba(199, 154, 91, 0.1);
+      border: 1px solid var(--border);
+      color: var(--gold-light);
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
+      letter-spacing: 0.5px;
       margin-bottom: 20px;
     }
     .hero h1 {
-      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
-      font-weight: 800;
-      line-height: 1.12;
-      letter-spacing: -0.02em;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.5rem, 5vw, 3.8rem);
+      font-weight: 700;
+      line-height: 1.08;
       margin-bottom: 20px;
     }
     .hero h1 span {
-      background: linear-gradient(135deg, #FB923C 0%, #F59E0B 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--gold);
+      font-style: italic;
     }
     .hero p {
       color: var(--muted);
-      font-size: 1.1rem;
+      font-size: 1.06rem;
       max-width: 540px;
       margin-bottom: 32px;
     }
@@ -147,20 +149,21 @@
       padding: 14px 26px;
       border-radius: 12px;
       font-weight: 600;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       text-decoration: none;
       transition: all 0.2s ease;
       cursor: pointer;
       border: none;
     }
     .btn-primary {
-      background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
-      color: #fff;
-      box-shadow: 0 10px 30px rgba(234, 88, 12, 0.3);
+      background: linear-gradient(135deg, #D4A76A 0%, #B08245 100%);
+      color: #0A0908;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(199, 154, 91, 0.25);
     }
     .btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 36px rgba(234, 88, 12, 0.42);
+      box-shadow: 0 14px 36px rgba(199, 154, 91, 0.38);
     }
     .btn-glass {
       background: var(--surface);
@@ -169,28 +172,24 @@
     }
     .btn-glass:hover {
       background: var(--surface-hover);
-      border-color: rgba(255,255,255,0.18);
+      border-color: var(--gold);
     }
 
     /* Phone Mockup */
-    .phone-wrap {
-      display: flex;
-      justify-content: center;
-      position: relative;
-    }
+    .phone-wrap { display: flex; justify-content: center; }
     .phone-frame {
       width: 290px;
-      background: #0F0F12;
+      background: #0F0D0B;
       border-radius: 40px;
       padding: 12px;
-      border: 2px solid rgba(255,255,255,0.14);
-      box-shadow: 0 30px 70px rgba(0,0,0,0.75), 0 0 60px var(--accent-glow);
+      border: 2px solid rgba(199, 154, 91, 0.35);
+      box-shadow: 0 30px 70px rgba(0,0,0,0.8), 0 0 60px var(--gold-glow);
       position: relative;
     }
     .phone-notch {
       width: 110px;
       height: 22px;
-      background: #0F0F12;
+      background: #0F0D0B;
       border-radius: 0 0 14px 14px;
       position: absolute;
       top: 12px;
@@ -213,50 +212,140 @@
       transition: opacity 0.35s ease;
     }
 
-    /* Section */
-    section { padding: 72px 0; }
+    /* Sections */
+    section { padding: 72px 0; border-top: 1px solid var(--border-soft); }
     .section-head {
       text-align: center;
       max-width: 640px;
       margin: 0 auto 48px;
     }
+    .section-idx {
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: block;
+    }
     .section-head h2 {
-      font-size: clamp(1.7rem, 3vw, 2.3rem);
-      font-weight: 800;
-      margin-bottom: 12px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+      font-weight: 700;
+      margin-bottom: 10px;
     }
     .section-head p { color: var(--muted); }
+
+    /* Voice Demo */
+    .voice-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cmd-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      padding: 16px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 0.96rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cmd-btn:hover, .cmd-btn.active {
+      background: var(--surface-hover);
+      border-color: var(--gold);
+    }
+    .cmd-btn span.mic { color: var(--gold); font-size: 1.15rem; }
+    .voice-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .wave {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      margin-bottom: 16px;
+    }
+    .wave span {
+      width: 4px;
+      background: var(--gold);
+      border-radius: 4px;
+      animation: eq 1.2s ease-in-out infinite;
+    }
+    .wave span:nth-child(2) { animation-delay: 0.15s; }
+    .wave span:nth-child(3) { animation-delay: 0.3s; }
+    .wave span:nth-child(4) { animation-delay: 0.45s; }
+    .wave span:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes eq {
+      0%, 100% { height: 8px; opacity: 0.5; }
+      50% { height: 26px; opacity: 1; }
+    }
+    .result-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 12px;
+    }
+    .result-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0A0908;
+      background: var(--gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
 
     /* Features */
     .features-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 20px;
     }
     .feature-card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-soft);
       border-radius: 18px;
       padding: 28px;
       transition: transform 0.2s, border-color 0.2s;
     }
     .feature-card:hover {
       transform: translateY(-4px);
-      border-color: rgba(234, 88, 12, 0.45);
+      border-color: var(--gold);
     }
     .icon-box {
       width: 46px;
       height: 46px;
       border-radius: 12px;
-      background: rgba(234, 88, 12, 0.14);
+      background: rgba(199, 154, 91, 0.12);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       margin-bottom: 16px;
     }
-    .feature-card h3 { font-size: 1.12rem; margin-bottom: 8px; }
-    .feature-card p { color: var(--muted); font-size: 0.94rem; }
+    .feature-card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--muted); font-size: 0.93rem; }
 
     /* Screenshots Gallery */
     .gallery-grid {
@@ -266,7 +355,7 @@
     }
     .shot-card {
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-soft);
       border-radius: 20px;
       padding: 12px;
       cursor: pointer;
@@ -274,17 +363,82 @@
     }
     .shot-card:hover {
       transform: translateY(-6px);
-      border-color: rgba(234, 88, 12, 0.5);
+      border-color: var(--gold);
     }
-    .shot-card img {
-      width: 100%;
+    .shot-card img { width: 100%; border-radius: 14px; display: block; }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 24px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .price-card.pro {
+      border-color: var(--gold);
+      box-shadow: 0 0 40px var(--gold-glow);
+    }
+    .price-amount {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin: 12px 0;
+    }
+    .price-list { list-style: none; margin: 18px 0 24px; }
+    .price-list li {
+      padding: 6px 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+    .price-list li::before {
+      content: "✓ ";
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
       border-radius: 14px;
-      display: block;
+      padding: 18px 22px;
+    }
+    details[open] { border-color: var(--gold); }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details p {
+      color: var(--muted);
+      margin-top: 12px;
+      font-size: 0.94rem;
     }
 
     /* Contact */
     .contact-box {
-      background: linear-gradient(145deg, #18181D 0%, #111115 100%);
+      background: linear-gradient(145deg, #171411 0%, #0F0D0B 100%);
       border: 1px solid var(--border);
       border-radius: 24px;
       padding: 48px 32px;
@@ -298,7 +452,7 @@
     }
     .contact-item {
       background: var(--bg-soft);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-soft);
       border-radius: 16px;
       padding: 22px;
       text-decoration: none;
@@ -310,7 +464,7 @@
       gap: 8px;
     }
     .contact-item:hover {
-      border-color: var(--accent);
+      border-color: var(--gold);
       transform: translateY(-3px);
     }
     .contact-item span.label { font-size: 0.85rem; color: var(--muted); }
@@ -318,19 +472,19 @@
 
     /* Footer */
     footer {
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--border-soft);
       padding: 28px 0;
       text-align: center;
       color: var(--muted);
       font-size: 0.9rem;
     }
-    footer a { color: #FDBA74; text-decoration: none; }
+    footer a { color: var(--gold-light); text-decoration: none; }
 
     /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.88);
+      background: rgba(0,0,0,0.9);
       display: none;
       align-items: center;
       justify-content: center;
@@ -346,7 +500,8 @@
     }
 
     @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; text-align: center; padding: 48px 0; }
+      .hero, .voice-demo { grid-template-columns: 1fr; }
+      .hero { text-align: center; padding: 48px 0; }
       .hero p { margin-left: auto; margin-right: auto; }
       .hero-actions { justify-content: center; }
       .nav-links { display: none; }
@@ -363,21 +518,23 @@
         <span>BARVO</span>
       </a>
       <div class="nav-links">
+        <a href="#ses-demo">Sesli Demo</a>
         <a href="#ozellikler">Özellikler</a>
-        <a href="#ekranlar">Ekran Görüntüleri</a>
+        <a href="#ekranlar">Ekranlar</a>
+        <a href="#fiyat">Fiyatlar</a>
         <a href="#iletisim">İletişim</a>
         <a class="nav-cta" href="https://wa.me/905447436835" target="_blank" rel="noopener">Demo Talep Et</a>
       </div>
     </nav>
 
-    <section class="hero">
+    <section class="hero" style="border-top: none;">
       <div>
-        <div class="pill">🎙️ Sesli Yapay Zekâ • Berberlere Özel</div>
-        <h1>Salonunu <span>Sesinle</span> Yönet, İşine Odaklan.</h1>
+        <div class="pill">🎙️ Dükkânınız Sizi Dinliyor • v1.1.0</div>
+        <h1>Elleriniz Makasta, <span>Kasanız</span> Yerinde.</h1>
         <p>
           BARVO; eliniz doluyken bile sesli komutlarla randevu alan, kasa ve veresiye
-          hesaplarını tutan, müşterilerinize otomatik WhatsApp hatırlatması gönderen
-          yeni nesil berber asistanıdır.
+          hesaplarını tutan, müşterilerinize WhatsApp hatırlatması gönderen
+          berberlere özel yapay zekâ asistanıdır.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener">
@@ -399,16 +556,56 @@
       </div>
     </section>
 
+    <section id="ses-demo">
+      <div class="section-head">
+        <span class="section-idx">01 — Sesli Komutlar</span>
+        <h2>Siz Söyleyin, BARVO Kaydetsin</h2>
+        <p>Aşağıdaki örnek komutlardan birine dokunun ve BARVO'nun saniyeler içinde nasıl işlem yaptığını görün.</p>
+      </div>
+      <div class="voice-demo">
+        <div class="cmd-list">
+          <button class="cmd-btn active" onclick="showCmd(0, this)">
+            <span class="mic">🎙️</span>
+            <span>"Yarın saat 14:00'e Ahmet Yılmaz'a saç kesimi yaz"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(1, this)">
+            <span class="mic">🎙️</span>
+            <span>"Kasaya 350 lira nakit saç sakal kesimi ekle"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(2, this)">
+            <span class="mic">🎙️</span>
+            <span>"Mehmet Kaya'ya 200 lira veresiye yaz"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(3, this)">
+            <span class="mic">🎙️</span>
+            <span>"Not defterine ekle: Caner 2 numara yanlar, üstler makas"</span>
+          </button>
+        </div>
+        <div class="voice-result">
+          <div>
+            <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
+            <p id="cmdHeard" style="color: var(--muted); font-size: 0.92rem;">Algılanan Komut: "Yarın saat 14:00'e Ahmet Yılmaz'a saç kesimi yaz"</p>
+          </div>
+          <div class="result-card">
+            <span class="result-tag" id="cmdTag">RANDEVU OLUŞTURULDU</span>
+            <h3 id="cmdTitle" style="margin-bottom: 6px;">Ahmet Yılmaz — Saç Kesimi</h3>
+            <p id="cmdDesc" style="color: var(--muted); font-size: 0.92rem;">Tarih: Yarın, 14:00 • WhatsApp hatırlatması (30 dk önce) hazır.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="ozellikler">
       <div class="section-head">
-        <h2>Neden BARVO?</h2>
+        <span class="section-idx">02 — Özellikler</span>
+        <h2>Tezgâh Arkadaşınız</h2>
         <p>Berber salonlarının günlük temposuna göre tasarlanmış hızlı, sade ve akıllı araçlar.</p>
       </div>
       <div class="features-grid">
         <div class="feature-card">
           <div class="icon-box">🎙️</div>
           <h3>Sesli Asistan</h3>
-          <p>"Yarın saat 14:00'e Ahmet'e saç kesimi yaz" deyin; BARVO anında randevuyu oluştursun.</p>
+          <p>Doğal Türkçe konuşarak saniyeler içinde randevu oluşturun veya kasa işlemi ekleyin.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box">💬</div>
@@ -435,6 +632,7 @@
 
     <section id="ekranlar">
       <div class="section-head">
+        <span class="section-idx">03 — Arayüz</span>
         <h2>Uygulama İçi Görünümler</h2>
         <p>Büyütmek için herhangi bir ekran görüntüsünün üzerine tıklayın.</p>
       </div>
@@ -450,9 +648,68 @@
       </div>
     </section>
 
+    <section id="fiyat">
+      <div class="section-head">
+        <span class="section-idx">04 — Planlar</span>
+        <h2>Şeffaf Fiyatlandırma</h2>
+        <p>Ücretsiz başlayın, dükkânınız büyüdükçe Pro'ya geçin. 14 gün ücretsiz Pro denemesi.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <h3>Ücretsiz</h3>
+            <div class="price-amount">0 ₺</div>
+            <ul class="price-list">
+              <li>30 müşteriye kadar kayıt</li>
+              <li>Günde 10 sesli komut</li>
+              <li>Kasa, veresiye ve not defteri</li>
+              <li>WhatsApp hatırlatma</li>
+            </ul>
+          </div>
+          <a class="btn btn-glass" href="BARVO.apk" download style="justify-content: center;">Ücretsiz İndir</a>
+        </div>
+        <div class="price-card pro">
+          <div>
+            <h3>BARVO Pro</h3>
+            <div class="price-amount">99 ₺ <span style="font-size: 1rem; color: var(--muted); font-family: Inter;">/ ay</span></div>
+            <p style="color: var(--gold-light); font-size: 0.88rem;">Yıllık 790 ₺ (%33 indirim) • 14 gün ücretsiz deneme</p>
+            <ul class="price-list">
+              <li>Sınırsız müşteri ve randevu</li>
+              <li>Sınırsız sesli komut</li>
+              <li>Çırak &amp; ekip takibi</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro'yu Dene</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="sss">
+      <div class="section-head">
+        <span class="section-idx">05 — Merak Edilenler</span>
+        <h2>Sıkça Sorulan Sorular</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>İnternet olmadan çalışır mı? <span>+</span></summary>
+          <p>Randevu, kasa, veresiye, rehber ve not defteri verileriniz cihazınızda saklanır ve internetsiz de görüntülenebilir. Sesli komut ve WhatsApp hatırlatma için internet bağlantısı gerekir.</p>
+        </details>
+        <details>
+          <summary>Android ve iPhone'da nasıl kullanılır? <span>+</span></summary>
+          <p>Android cihazlara doğrudan APK dosyasını kurabilirsiniz. iPhone kullanıcıları için Safari üzerinden Ana Ekrana Ekle (PWA) desteği mevcuttur.</p>
+        </details>
+        <details>
+          <summary>Verilerim güvende mi? <span>+</span></summary>
+          <p>Evet, salon verileriniz üçüncü taraflarla paylaşılmaz. Detaylar için Gizlilik Politikası sayfamızı inceleyebilirsiniz.</p>
+        </details>
+      </div>
+    </section>
+
     <section id="iletisim">
       <div class="contact-box">
-        <h2>Bizimle İletişime Geçin</h2>
+        <span class="section-idx">06 — İletişim</span>
+        <h2 class="serif" style="font-size: 2.2rem;">Bizimle İletişime Geçin</h2>
         <p style="color: var(--muted); max-width: 560px; margin: 10px auto 0;">
           Salonunuzda BARVO'yu denemek, demo talep etmek veya soru sormak için dilediğiniz kanaldan ulaşabilirsiniz.
         </p>
@@ -503,9 +760,44 @@
       }, 220);
     }, 3800);
 
+    const cmds = [
+      {
+        heard: 'Algılanan Komut: "Yarın saat 14:00\'e Ahmet Yılmaz\'a saç kesimi yaz"',
+        tag: 'RANDEVU OLUŞTURULDU',
+        title: 'Ahmet Yılmaz — Saç Kesimi',
+        desc: 'Tarih: Yarın, 14:00 • WhatsApp hatırlatması (30 dk önce) hazır.'
+      },
+      {
+        heard: 'Algılanan Komut: "Kasaya 350 lira nakit saç sakal kesimi ekle"',
+        tag: 'KASA GİRİŞİ',
+        title: '+350 ₺ (Nakit)',
+        desc: 'Kategori: Saç & Sakal Kesimi • Günlük kasa toplamı güncellendi.'
+      },
+      {
+        heard: 'Algılanan Komut: "Mehmet Kaya\'ya 200 lira veresiye yaz"',
+        tag: 'VERESİYE KAYDI',
+        title: 'Mehmet Kaya — +200 ₺ Borç',
+        desc: 'Müşteri veresiye bakiyesi güncellendi.'
+      },
+      {
+        heard: 'Algılanan Komut: "Not defterine ekle: Caner 2 numara yanlar, üstler makas"',
+        tag: 'NOT EKLENDİ',
+        title: 'Caner — Kesim Tercihi',
+        desc: 'Not: "2 numara yanlar, üstler makas" • Akıllı Not Defterine kaydedildi.'
+      }
+    ];
+
+    function showCmd(i, btn) {
+      document.querySelectorAll('.cmd-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('cmdHeard').textContent = cmds[i].heard;
+      document.getElementById('cmdTag').textContent = cmds[i].tag;
+      document.getElementById('cmdTitle').textContent = cmds[i].title;
+      document.getElementById('cmdDesc').textContent = cmds[i].desc;
+    }
+
     function openLightbox(el) {
-      const src = el.querySelector('img').src;
-      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxImg').src = el.querySelector('img').src;
       document.getElementById('lightbox').classList.add('open');
     }
     function closeLightbox() {
