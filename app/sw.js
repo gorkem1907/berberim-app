@@ -1,4 +1,4 @@
-const CACHE_NAME = 'berberim-v1';
+const CACHE_NAME = 'berberim-v2';
 const ASSETS = [
   '/app/',
   '/app/index.html',
