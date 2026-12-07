@@ -1466,13 +1466,37 @@ export function openProPaywallModal(reason = '', showToast) {
       </button>
     </div>
 
-    <button id="btn-activate-pro" type="button" class="w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
-      ${isAlreadyPro ? '✅ BARVO Pro Aktif' : '👑 BARVO Pro’ya Geç'}
-    </button>
+    <div class="mt-4 space-y-2.5">
+      ${!isAlreadyPro ? `
+        <a id="btn-wa-pro-code" href="https://wa.me/905447436835?text=${encodeURIComponent('Merhaba, BARVO Pro (12 Aylık - 2.990 ₺) aktivasyon kodu almak istiyorum.')}" target="_blank" rel="noopener" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 flex items-center justify-center gap-2 active:scale-95 transition">
+          💬 WhatsApp ile Pro Kodu Al
+        </a>
+        <div class="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+          <label class="block text-[11px] font-bold text-stone-500 uppercase">Pro Aktivasyon Kodunuz Varsa Girin</label>
+          <div class="flex gap-2">
+            <input id="input-pro-code" type="text" placeholder="Örn: BARVO-XXXX" class="flex-1 bg-[#F4F3EF] border border-stone-200 rounded-xl px-3 py-2 text-[13px] font-bold uppercase focus:outline-none focus:border-brand-red" />
+            <button id="btn-activate-pro" type="button" class="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-slate-800 text-white text-[12.5px] font-bold active:scale-95 transition">
+              Onayla
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+          ✅ BARVO Pro Aktif
+        </div>
+      `}
+    </div>
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
+
+  const planLabels = {
+    '1m': '1 Aylık - 399 ₺',
+    '3m': '3 Aylık - 990 ₺',
+    '6m': '6 Aylık - 1.790 ₺',
+    '12m': '12 Aylık - 2.990 ₺'
+  };
 
   document.querySelectorAll('.billing-plan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1484,10 +1508,19 @@ export function openProPaywallModal(reason = '', showToast) {
         b.classList.toggle('border-stone-200', !active);
         b.classList.toggle('bg-white', !active);
       });
+      const waBtn = document.getElementById('btn-wa-pro-code');
+      if (waBtn) {
+        waBtn.href = `https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (${planLabels[selectedBilling] || '12 Aylık'}) aktivasyon kodu almak istiyorum.`)}`;
+      }
     });
   });
 
   document.getElementById('btn-activate-pro')?.addEventListener('click', () => {
+    const code = (document.getElementById('input-pro-code')?.value || '').trim().toUpperCase();
+    if (!code || code.length < 6 || !code.startsWith('BARVO')) {
+      showToast('Geçerli bir BARVO Pro kodu girin (Örn: BARVO-...)', 'info');
+      return;
+    }
     store.setPlan('pro');
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
