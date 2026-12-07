@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARVO – Sesli Berber Asistanı</title>
+  <meta name="description" content="Elleriniz makasta, kasanız yerinde. Berberler için sesli yapay zekâ destekli randevu, kasa, veresiye ve müşteri takip asistanı." />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-PCJFGSM5');</script>
+  <!-- End Google Tag Manager -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0A0908;
+      --bg-soft: #12100E;
+      --surface: #171411;
+      --surface-hover: #1F1B17;
+      --text: #F3EDE3;
+      --muted: #A8A095;
+      --gold: #C79A5B;
+      --gold-light: #E2BE87;
+      --gold-glow: rgba(199, 154, 91, 0.22);
+      --border: rgba(199, 154, 91, 0.18);
+      --border-soft: rgba(243, 237, 227, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .glow-bg {
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 920px;
+      height: 520px;
+      background: radial-gradient(circle, var(--gold-glow) 0%, rgba(10,9,8,0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navbar */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: 2.5px;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--gold-light); }
+    .nav-cta {
+      background: var(--gold);
+      color: #0A0908 !important;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700 !important;
+    }
+    .nav-cta:hover { background: var(--gold-light); }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+      padding: 72px 0 80px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(199, 154, 91, 0.1);
+      border: 1px solid var(--border);
+      color: var(--gold-light);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.5rem, 5vw, 3.8rem);
+      font-weight: 700;
+      line-height: 1.08;
+      margin-bottom: 20px;
+    }
+    .hero h1 span {
+      color: var(--gold);
+      font-style: italic;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.06rem;
+      max-width: 540px;
+      margin-bottom: 32px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #D4A76A 0%, #B08245 100%);
+      color: #0A0908;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(199, 154, 91, 0.25);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(199, 154, 91, 0.38);
+    }
+    .btn-glass {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-glass:hover {
+      background: var(--surface-hover);
+      border-color: var(--gold);
+    }
+
+    /* Phone Mockup */
+    .phone-wrap { display: flex; justify-content: center; }
+    .phone-frame {
+      width: 290px;
+      background: #0F0D0B;
+      border-radius: 40px;
+      padding: 12px;
+      border: 2px solid rgba(199, 154, 91, 0.35);
+      box-shadow: 0 30px 70px rgba(0,0,0,0.8), 0 0 60px var(--gold-glow);
+      position: relative;
+    }
+    .phone-notch {
+      width: 110px;
+      height: 22px;
+      background: #0F0D0B;
+      border-radius: 0 0 14px 14px;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+    .phone-screen {
+      width: 100%;
+      aspect-ratio: 9 / 19.5;
+      border-radius: 30px;
+      overflow: hidden;
+      background: #000;
+    }
+    .phone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.35s ease;
+    }
+
+    /* Sections */
+    section { padding: 72px 0; border-top: 1px solid var(--border-soft); }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 48px;
+    }
+    .section-idx {
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .section-head h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .section-head p { color: var(--muted); }
+
+    /* Voice Demo */
+    .voice-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cmd-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      padding: 16px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 0.96rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cmd-btn:hover, .cmd-btn.active {
+      background: var(--surface-hover);
+      border-color: var(--gold);
+    }
+    .cmd-btn span.mic { color: var(--gold); font-size: 1.15rem; }
+    .voice-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .wave {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      margin-bottom: 16px;
+    }
+    .wave span {
+      width: 4px;
+      background: var(--gold);
+      border-radius: 4px;
+      animation: eq 1.2s ease-in-out infinite;
+    }
+    .wave span:nth-child(2) { animation-delay: 0.15s; }
+    .wave span:nth-child(3) { animation-delay: 0.3s; }
+    .wave span:nth-child(4) { animation-delay: 0.45s; }
+    .wave span:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes eq {
+      0%, 100% { height: 8px; opacity: 0.5; }
+      50% { height: 26px; opacity: 1; }
+    }
+    .result-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 12px;
+    }
+    .result-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0A0908;
+      background: var(--gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 28px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+    .icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(199, 154, 91, 0.12);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--muted); font-size: 0.93rem; }
+
+    /* Screenshots Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 20px;
+    }
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.25s, border-color 0.25s;
+    }
+    .shot-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--gold);
+    }
+    .shot-card img { width: 100%; border-radius: 14px; display: block; }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .price-card.pro {
+      border-color: var(--gold);
+      box-shadow: 0 0 40px var(--gold-glow);
+    }
+    .price-amount {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin: 10px 0;
+    }
+    .price-list { list-style: none; margin: 16px 0 22px; }
+    .price-list li {
+      padding: 5px 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .price-list li::before {
+      content: "✓ ";
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+    details[open] { border-color: var(--gold); }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details p {
+      color: var(--muted);
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+
+    /* Contact */
+    .contact-box {
+      background: linear-gradient(145deg, #171411 0%, #0F0D0B 100%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 32px;
+      text-align: center;
+    }
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 32px;
+    }
+    .contact-item {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 22px;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.2s, transform 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .contact-item:hover {
+      border-color: var(--gold);
+      transform: translateY(-3px);
+    }
+    .contact-item span.label { font-size: 0.85rem; color: var(--muted); }
+    .contact-item strong { font-size: 1.02rem; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-soft);
+      padding: 28px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--gold-light); text-decoration: none; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-height: 90vh;
+      max-width: 92vw;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 860px) {
+      .hero, .voice-demo { grid-template-columns: 1fr; }
+      .hero { text-align: center; padding: 48px 0; }
+      .hero p { margin-left: auto; margin-right: auto; }
+      .hero-actions { justify-content: center; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-bg"></div>
+
+  <div class="container">
+    <nav>
+      <a class="brand" href="#">
+        <img src="logo.png" alt="BARVO Logo" />
+        <span>BARVO</span>
+      </a>
+      <div class="nav-links">
+        <a href="#ses-demo">Sesli Demo</a>
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#ekranlar">Ekranlar</a>
+        <a href="#fiyat">Fiyatlar</a>
+        <a href="#iletisim">İletişim</a>
+        <a class="nav-cta" href="https://wa.me/905447436835" target="_blank" rel="noopener">Demo Talep Et</a>
+      </div>
+    </nav>
+
+    <section class="hero" style="border-top: none;">
+      <div>
+        <div class="pill">🎙️ Dükkânınız Sizi Dinliyor • v1.1.0</div>
+        <h1>Elleriniz Makasta, <span>Kasanız</span> Yerinde.</h1>
+        <p>
+          BARVO; eliniz doluyken bile sesli komutlarla randevu alan, kasa ve veresiye
+          hesaplarını tutan, müşterilerinize WhatsApp hatırlatması gönderen
+          berberlere özel yapay zekâ asistanıdır.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener">
+            WhatsApp ile Bilgi Al
+          </a>
+          <a class="btn btn-glass" href="BARVO.apk" download>
+            Android APK İndir (v1.1.0)
+          </a>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <img id="heroPhoneImg" src="assets/screenshots/Screenshot_20261207_101617.jpg" alt="BARVO Uygulama Ekranı" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ses-demo">
+      <div class="section-head">
+        <span class="section-idx">01 — Sesli Komutlar</span>
+        <h2>Siz Söyleyin, BARVO Kaydetsin</h2>
+        <p>Aşağıdaki örnek komutlardan birine dokunun ve BARVO'nun saniyeler içinde nasıl işlem yaptığını görün.</p>
+      </div>
+      <div class="voice-demo">
+        <div class="cmd-list">
+          <button class="cmd-btn active" onclick="showCmd(0, this)">
+            <span class="mic">🎙️</span>
+            <span>"Yarın saat 14:00'e Ahmet Yılmaz'a saç kesimi yaz"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(1, this)">
+            <span class="mic">🎙️</span>
+            <span>"Kasaya 350 lira nakit saç sakal kesimi ekle"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(2, this)">
+            <span class="mic">🎙️</span>
+            <span>"Mehmet Kaya'ya 200 lira veresiye yaz"</span>
+          </button>
+          <button class="cmd-btn" onclick="showCmd(3, this)">
+            <span class="mic">🎙️</span>
+            <span>"Not defterine ekle: Caner 2 numara yanlar, üstler makas"</span>
+          </button>
+        </div>
+        <div class="voice-result">
+          <div>
+            <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
+            <p id="cmdHeard" style="color: var(--muted); font-size: 0.92rem;">Algılanan Komut: "Yarın saat 14:00'e Ahmet Yılmaz'a saç kesimi yaz"</p>
+          </div>
+          <div class="result-card">
+            <span class="result-tag" id="cmdTag">RANDEVU OLUŞTURULDU</span>
+            <h3 id="cmdTitle" style="margin-bottom: 6px;">Ahmet Yılmaz — Saç Kesimi</h3>
+            <p id="cmdDesc" style="color: var(--muted); font-size: 0.92rem;">Tarih: Yarın, 14:00 • WhatsApp hatırlatması (30 dk önce) hazır.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ozellikler">
+      <div class="section-head">
+        <span class="section-idx">02 — Özellikler</span>
+        <h2>Tezgâh Arkadaşınız</h2>
+        <p>Berber salonlarının günlük temposuna göre tasarlanmış hızlı, sade ve akıllı araçlar.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="icon-box">🎙️</div>
+          <h3>Sesli Asistan</h3>
+          <p>Doğal Türkçe konuşarak saniyeler içinde randevu oluşturun veya kasa işlemi ekleyin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">💬</div>
+          <h3>WhatsApp Hatırlatma</h3>
+          <p>Randevudan 30 dakika veya 1 saat önce müşterilerinize tek dokunuşla hatırlatma gönderin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">💳</div>
+          <h3>Kasa &amp; Veresiye</h3>
+          <p>Günlük gelir-gider, nakit/kart dağılımı ve müşteri veresiye bakiyelerini eksiksiz takip edin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">✂️</div>
+          <h3>Müşteri Rehberi &amp; Çırak</h3>
+          <p>Müşteri rehberi, iletişim geçmişi ve ekip performansını tek merkezden kontrol edin.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-box">📝</div>
+          <h3>Akıllı Not Defteri</h3>
+          <p>Müşteriye özel kesim tercihlerini, önemli notları ve hatırlatmaları anında kaydedin.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ekranlar">
+      <div class="section-head">
+        <span class="section-idx">03 — Arayüz</span>
+        <h2>Uygulama İçi Görünümler</h2>
+        <p>Büyütmek için herhangi bir ekran görüntüsünün üzerine tıklayın.</p>
+      </div>
+      <div class="gallery-grid">
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_101617.jpg" alt="BARVO Ekran 1" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103713.jpg" alt="BARVO Ekran 2" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103728.jpg" alt="BARVO Ekran 3" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103742.jpg" alt="BARVO Ekran 4" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103758.jpg" alt="BARVO Ekran 5" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103932.jpg" alt="BARVO Ekran 6" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_103958.jpg" alt="BARVO Ekran 7" loading="lazy" /></div>
+        <div class="shot-card" onclick="openLightbox(this)"><img src="assets/screenshots/Screenshot_20261207_104012.jpg" alt="BARVO Ekran 8" loading="lazy" /></div>
+      </div>
+    </section>
+
+    <section id="fiyat">
+      <div class="section-head">
+        <span class="section-idx">04 — Planlar</span>
+        <h2>Şeffaf Fiyatlandırma</h2>
+        <p>7 gün ücretsiz Pro denemesiyle başlayın. Rakiplerden 4 kata kadar daha uygun lansman fiyatları.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <h3>1 Aylık Pro</h3>
+            <div class="price-amount">399 ₺</div>
+            <p style="color: var(--muted); font-size: 0.85rem;">Başlangıç paketi</p>
+            <ul class="price-list">
+              <li>Sınırsız müşteri ve randevu</li>
+              <li>Sınırsız sesli komut</li>
+              <li>WhatsApp hatırlatma</li>
+              <li>Kasa, veresiye ve çırak</li>
+            </ul>
+          </div>
+          <a class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card">
+          <div>
+            <h3>3 Aylık Pro</h3>
+            <div class="price-amount">990 ₺</div>
+            <p style="color: var(--gold-light); font-size: 0.85rem;">Aylık 330 ₺ • %17 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler açık</li>
+              <li>Sınırsız sesli asistan</li>
+              <li>Eller serbest "Usta" modu</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card">
+          <div>
+            <h3>6 Aylık Pro</h3>
+            <div class="price-amount">1.790 ₺</div>
+            <p style="color: var(--gold-light); font-size: 0.85rem;">Aylık 298 ₺ • %25 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler açık</li>
+              <li>Sınırsız sesli asistan</li>
+              <li>Eller serbest "Usta" modu</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card pro">
+          <div>
+            <h3>12 Aylık Pro</h3>
+            <div class="price-amount">2.990 ₺</div>
+            <p style="color: var(--gold-light); font-size: 0.88rem;">Aylık 249 ₺ • %38 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler sınırsız</li>
+              <li>7 gün ücretsiz deneme</li>
+              <li>Cihaza özel lisans anahtarı</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">En Avantajlı Paket</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="sss">
+      <div class="section-head">
+        <span class="section-idx">05 — Merak Edilenler</span>
+        <h2>Sıkça Sorulan Sorular</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>İnternet olmadan çalışır mı? <span>+</span></summary>
+          <p>Randevu, kasa, veresiye, rehber ve not defteri verileriniz cihazınızda saklanır ve internetsiz de görüntülenebilir. Sesli komut ve WhatsApp hatırlatma için internet bağlantısı gerekir.</p>
+        </details>
+        <details>
+          <summary>Android ve iPhone'da nasıl kullanılır? <span>+</span></summary>
+          <p>Android cihazlara doğrudan APK dosyasını kurabilirsiniz. iPhone kullanıcıları için Safari üzerinden Ana Ekrana Ekle (PWA) desteği mevcuttur.</p>
+        </details>
+        <details>
+          <summary>Verilerim güvende mi? <span>+</span></summary>
+          <p>Evet, salon verileriniz üçüncü taraflarla paylaşılmaz. Detaylar için Gizlilik Politikası sayfamızı inceleyebilirsiniz.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="iletisim">
+      <div class="contact-box">
+        <span class="section-idx">06 — İletişim</span>
+        <h2 class="serif" style="font-size: 2.2rem;">Bizimle İletişime Geçin</h2>
+        <p style="color: var(--muted); max-width: 560px; margin: 10px auto 0;">
+          Salonunuzda BARVO'yu denemek, demo talep etmek veya soru sormak için dilediğiniz kanaldan ulaşabilirsiniz.
+        </p>
+        <div class="contact-grid">
+          <a class="contact-item" href="https://wa.me/905447436835" target="_blank" rel="noopener">
+            <span style="font-size: 1.6rem;">💬</span>
+            <span class="label">WhatsApp Hattı</span>
+            <strong>0544 743 68 35</strong>
+          </a>
+          <a class="contact-item" href="mailto:barvodestek@gmail.com">
+            <span style="font-size: 1.6rem;">✉️</span>
+            <span class="label">E-posta</span>
+            <strong>barvodestek@gmail.com</strong>
+          </a>
+          <a class="contact-item" href="https://instagram.com/barvo_pro" target="_blank" rel="noopener">
+            <span style="font-size: 1.6rem;">📸</span>
+            <span class="label">Instagram</span>
+            <strong>@barvo_pro</strong>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>© 2026 BARVO – Sesli Berber Asistanı • <a href="privacy.html">Gizlilik Politikası</a></p>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Önizleme" />
+  </div>
+
+  <script>
+    const heroShots = [
+      'assets/screenshots/Screenshot_20261207_101617.jpg',
+      'assets/screenshots/Screenshot_20261207_103713.jpg',
+      'assets/screenshots/Screenshot_20261207_103742.jpg',
+      'assets/screenshots/Screenshot_20261207_103932.jpg'
+    ];
+    let idx = 0;
+    const heroImg = document.getElementById('heroPhoneImg');
+    setInterval(() => {
+      idx = (idx + 1) % heroShots.length;
+      heroImg.style.opacity = '0.2';
+      setTimeout(() => {
+        heroImg.src = heroShots[idx];
+        heroImg.style.opacity = '1';
+      }, 220);
+    }, 3800);
+
+    const cmds = [
+      {
+        heard: 'Algılanan Komut: "Yarın saat 14:00\'e Ahmet Yılmaz\'a saç kesimi yaz"',
+        tag: 'RANDEVU OLUŞTURULDU',
+        title: 'Ahmet Yılmaz — Saç Kesimi',
+        desc: 'Tarih: Yarın, 14:00 • WhatsApp hatırlatması (30 dk önce) hazır.'
+      },
+      {
+        heard: 'Algılanan Komut: "Kasaya 350 lira nakit saç sakal kesimi ekle"',
+        tag: 'KASA GİRİŞİ',
+        title: '+350 ₺ (Nakit)',
+        desc: 'Kategori: Saç & Sakal Kesimi • Günlük kasa toplamı güncellendi.'
+      },
+      {
+        heard: 'Algılanan Komut: "Mehmet Kaya\'ya 200 lira veresiye yaz"',
+        tag: 'VERESİYE KAYDI',
+        title: 'Mehmet Kaya — +200 ₺ Borç',
+        desc: 'Müşteri veresiye bakiyesi güncellendi.'
+      },
+      {
+        heard: 'Algılanan Komut: "Not defterine ekle: Caner 2 numara yanlar, üstler makas"',
+        tag: 'NOT EKLENDİ',
+        title: 'Caner — Kesim Tercihi',
+        desc: 'Not: "2 numara yanlar, üstler makas" • Akıllı Not Defterine kaydedildi.'
+      }
+    ];
+
+    function showCmd(i, btn) {
+      document.querySelectorAll('.cmd-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('cmdHeard').textContent = cmds[i].heard;
+      document.getElementById('cmdTag').textContent = cmds[i].tag;
+      document.getElementById('cmdTitle').textContent = cmds[i].title;
+      document.getElementById('cmdDesc').textContent = cmds[i].desc;
+    }
+
+    function openLightbox(el) {
+      document.getElementById('lightboxImg').src = el.querySelector('img').src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+  </script>
+</body>
+</html>
