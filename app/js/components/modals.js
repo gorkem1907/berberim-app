@@ -1419,7 +1419,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `14 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1448,13 +1448,26 @@ export function openProPaywallModal(reason = '', showToast) {
       <button type="button" data-billing="yearly" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
         <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold">%33 İNDİRİM</span>
         <p class="text-[11px] font-bold text-amber-800 uppercase">YILLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">790 ₺<span class="text-[11px] font-medium text-stone-500">/yıl</span></p>
+        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">999 ₺<span class="text-[11px] font-medium text-stone-500">/yıl</span></p>
       </button>
     </div>
 
-    <button id="btn-activate-pro" type="button" class="w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
-      ${isAlreadyPro ? '✅ BARVO Pro Aktif' : '👑 BARVO Pro’ya Geç'}
-    </button>
+    ${isAlreadyPro ? `
+      <div class="w-full mt-4 bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+        ✅ BARVO Pro Aktif
+      </div>
+    ` : `
+      <a id="btn-whatsapp-pro" href="https://wa.me/905447436835?text=Merhaba%2C%20BARVO%20Pro%20aktivasyon%20kodu%20almak%20istiyorum." target="_blank" rel="noopener" class="block text-center w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
+        💬 WhatsApp ile Pro Kodu Al
+      </a>
+      <div class="mt-3 bg-stone-50 border border-stone-200 rounded-2xl p-3">
+        <p class="text-[11px] font-bold text-stone-500 mb-2">Aktivasyon kodunuz varsa girin:</p>
+        <div class="flex gap-2">
+          <input id="pro-code-input" type="text" placeholder="Örn: BARVO2026PRO" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold uppercase" />
+          <button id="btn-verify-pro-code" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Onayla</button>
+        </div>
+      </div>
+    `}
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
@@ -1473,9 +1486,28 @@ export function openProPaywallModal(reason = '', showToast) {
     });
   });
 
-  document.getElementById('btn-activate-pro')?.addEventListener('click', () => {
-    store.setPlan('pro');
-    showToast('👑 BARVO Pro aktif edildi!', 'success');
-    closeModal();
+  document.getElementById('btn-verify-pro-code')?.addEventListener('click', () => {
+    const code = (document.getElementById('pro-code-input')?.value || '').trim().toUpperCase();
+    const isValidDynamic = (() => {
+      const m = code.match(/^BARVO-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
+      if (!m) return false;
+      const prefix = m[1];
+      const sig = m[2];
+      let h = 2166136261;
+      const str = prefix + '_BARVO_PRO_1907_KEY';
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const expected = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+      return sig === expected;
+    })();
+    if (isValidDynamic) {
+      store.setPlan('pro');
+      showToast('👑 BARVO Pro aktif edildi!', 'success');
+      closeModal();
+    } else {
+      showToast('Geçersiz aktivasyon kodu. WhatsApp üzerinden kod alabilirsiniz.', 'error');
+    }
   });
 }

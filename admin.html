@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARVO Admin – Pro Kod Üretici</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --bg: #0A0908;
+      --surface: #171411;
+      --text: #F3EDE3;
+      --muted: #A8A095;
+      --gold: #C79A5B;
+      --border: rgba(199, 154, 91, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
+    h1 { font-size: 1.35rem; margin-bottom: 6px; color: var(--gold); }
+    p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0A0908;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: var(--gold);
+      color: #0A0908;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .code-box {
+      margin-top: 18px;
+      padding: 16px;
+      background: #0A0908;
+      border: 1px dashed var(--gold);
+      border-radius: 12px;
+      text-align: center;
+      font-family: monospace;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #E2BE87;
+      display: none;
+    }
+    .copy-btn {
+      margin-top: 10px;
+      background: #27221D;
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="loginView">
+      <h1>🔐 BARVO Yönetici Girişi</h1>
+      <p>Pro aktivasyon kodu üretmek için yönetici PIN kodunu girin.</p>
+      <input id="pinInput" type="password" placeholder="Yönetici PIN" />
+      <button onclick="login()">Giriş Yap</button>
+    </div>
+
+    <div id="panelView" class="hidden">
+      <h1>👑 BARVO Pro Kod Üretici</h1>
+      <p>Her tıklamada yalnızca bu sisteme özel, benzersiz bir Pro aktivasyon kodu üretilir.</p>
+      <button onclick="generateCode()">+ Yeni Pro Kodu Üret</button>
+      <div id="codeBox" class="code-box"></div>
+      <button id="copyBtn" class="copy-btn" onclick="copyCode()">📋 Kodu Kopyala</button>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN_HASH = '7c7a08e0013c402e20ba716d08612059c34a55774aa9d41c58c8ee5c6c1104bf';
+
+    async function login() {
+      const val = document.getElementById('pinInput').value.trim();
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(val));
+      const hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hashHex === ADMIN_PIN_HASH) {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('panelView').classList.remove('hidden');
+      } else {
+        alert('Hatalı PIN');
+      }
+    }
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let prefix = '';
+      for (let i = 0; i < 4; i++) {
+        prefix += chars[Math.floor(Math.random() * chars.length)];
+      }
+      let h = 2166136261;
+      const str = prefix + '_BARVO_PRO_1907_KEY';
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const sig = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
+      const code = `BARVO-${prefix}-${sig}`;
+      const box = document.getElementById('codeBox');
+      box.textContent = code;
+      box.style.display = 'block';
+      document.getElementById('copyBtn').style.display = 'block';
+    }
+
+    function copyCode() {
+      const code = document.getElementById('codeBox').textContent;
+      navigator.clipboard.writeText(code);
+      document.getElementById('copyBtn').textContent = '✓ Kopyalandı!';
+      setTimeout(() => {
+        document.getElementById('copyBtn').textContent = '📋 Kodu Kopyala';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
