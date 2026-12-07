@@ -1,5 +1,5 @@
 import { store, formatDateHeader, getTodayISO } from './store.js';
-import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate } from './notifications.js';
+import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate, requestNotificationPermission } from './notifications.js';
 import { processVoiceCommand } from './nlp.js';
 import { renderRandevuView } from './components/randevu.js';
 import { renderKasaView, lockKasa } from './components/kasa.js';
@@ -113,6 +113,9 @@ store.subscribe(() => {
 
 // Start 15/30/60-minute appointment notification scheduler
 startNotificationScheduler(showToast);
+if ('Notification' in window && Notification.permission === 'default') {
+  requestNotificationPermission().catch(() => {});
+}
 
 // Check for app updates on startup
 setTimeout(() => checkAppUpdate(showToast, false), 2500);
