@@ -1408,7 +1408,8 @@ export function openCustomerEditModal(customerName, showToast) {
 // 10. ELITE BARVO PRO PAYWALL MODAL
 export function openProPaywallModal(reason = '', showToast) {
   const daysLeft = store.getTrialDaysLeft();
-  const isAlreadyPro = store.state.subscription?.plan === 'pro';
+  const proDaysLeft = store.getProDaysLeft();
+  const isAlreadyPro = store.state.subscription?.plan === 'pro' && (!store.state.subscription?.proExpiresAt || proDaysLeft > 0);
   let selectedBilling = 'yearly';
   let deviceId = localStorage.getItem('barvo_device_id');
   if (!deviceId) {
@@ -1425,7 +1426,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? (proDaysLeft > 0 ? `BARVO Pro üyeliğiniz aktif · Kalan: ${proDaysLeft} gün.` : 'BARVO Pro üyeliğiniz aktif.') : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1460,7 +1461,7 @@ export function openProPaywallModal(reason = '', showToast) {
 
     ${isAlreadyPro ? `
       <div class="w-full mt-4 bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
-        ✅ BARVO Pro Aktif
+        ✅ BARVO Pro Aktif${proDaysLeft > 0 ? ` · Kalan: ${proDaysLeft} gün` : ''}
       </div>
     ` : `
       <a id="btn-whatsapp-pro" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceId}`)}" target="_blank" rel="noopener" class="block text-center w-full mt-4 bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 active:scale-95 transition">
@@ -1497,24 +1498,26 @@ export function openProPaywallModal(reason = '', showToast) {
 
   document.getElementById('btn-verify-pro-code')?.addEventListener('click', () => {
     const code = (document.getElementById('pro-code-input')?.value || '').trim().toUpperCase();
-    const isValidDynamic = (() => {
-      const m = code.match(/^BARVO-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
-      if (!m) return false;
+    const matchedDays = (() => {
+      const m = code.match(/^BARVO-([A-Z0-9]{4})-([MY])-([A-Z0-9]{4})$/);
+      if (!m) return 0;
       const prefix = m[1];
-      const sig = m[2];
-      if (prefix !== deviceId) return false;
+      const dur = m[2];
+      const sig = m[3];
+      if (prefix !== deviceId) return 0;
       let h = 2166136261;
-      const str = prefix + '_BARVO_PRO_1907_KEY';
+      const str = `${prefix}_${dur}_BARVO_PRO_1907_KEY`;
       for (let i = 0; i < str.length; i++) {
         h ^= str.charCodeAt(i);
         h = Math.imul(h, 16777619);
       }
       const expected = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
-      return sig === expected;
+      if (sig !== expected) return 0;
+      return dur === 'Y' ? 365 : 30;
     })();
-    if (isValidDynamic) {
-      store.setPlan('pro');
-      showToast('👑 BARVO Pro aktif edildi!', 'success');
+    if (matchedDays > 0) {
+      store.setPlan('pro', matchedDays);
+      showToast(`👑 BARVO Pro (${matchedDays} gün) aktif edildi!`, 'success');
       closeModal();
     } else {
       showToast('Geçersiz aktivasyon kodu. WhatsApp üzerinden kod alabilirsiniz.', 'error');
