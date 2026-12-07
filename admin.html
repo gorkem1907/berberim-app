@@ -95,6 +95,10 @@
       <h1>👑 BARVO Pro Kod Üretici</h1>
       <p>Müşterinin gönderdiği 4 haneli Cihaz Kodunu girin; yalnızca o cihazda çalışan Pro kodu üretilir.</p>
       <input id="deviceInput" type="text" maxlength="4" placeholder="Müşteri Cihaz Kodu (Örn: K7M2)" style="text-transform: uppercase;" />
+      <select id="durInput" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0A0908;color:var(--text);font-size:1rem;margin-bottom:12px;">
+        <option value="M">30 Gün (Aylık - 99 ₺)</option>
+        <option value="Y" selected>365 Gün (Yıllık - 999 ₺)</option>
+      </select>
       <button onclick="generateCode()">+ Cihaza Özel Pro Kodu Üret</button>
       <div id="codeBox" class="code-box"></div>
       <button id="copyBtn" class="copy-btn" onclick="copyCode()">📋 Kodu Kopyala</button>
@@ -122,14 +126,15 @@
         alert('Lütfen müşterinin 4 haneli Cihaz Kodunu girin (Örn: K7M2).');
         return;
       }
+      const dur = document.getElementById('durInput').value;
       let h = 2166136261;
-      const str = prefix + '_BARVO_PRO_1907_KEY';
+      const str = `${prefix}_${dur}_BARVO_PRO_1907_KEY`;
       for (let i = 0; i < str.length; i++) {
         h ^= str.charCodeAt(i);
         h = Math.imul(h, 16777619);
       }
       const sig = (h >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(-4);
-      const code = `BARVO-${prefix}-${sig}`;
+      const code = `BARVO-${prefix}-${dur}-${sig}`;
       const box = document.getElementById('codeBox');
       box.textContent = code;
       box.style.display = 'block';
