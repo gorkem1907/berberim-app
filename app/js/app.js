@@ -1,4 +1,5 @@
 import { store, formatDateHeader, getTodayISO } from './store.js';
+import { fbSignIn, fbSignUp, fbResetPassword, fbOnAuthChange } from './firebase.js';
 import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate } from './notifications.js';
 import { processVoiceCommand } from './nlp.js';
 import { renderRandevuView } from './components/randevu.js';
@@ -259,22 +260,24 @@ document.getElementById('modal-backdrop')?.addEventListener('click', closeModal)
 // Initial render
 render();
 
-// Email + Password Login Gate
-async function hashPassword(str) {
-  try {
-    const buf = new TextEncoder().encode('BARVO_AUTH:' + str);
-    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
-    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return btoa(unescape(encodeURIComponent(str)));
+// Firebase Auth Login / Register / Reset Gate
+function getFirebaseErrorMessage(err) {
+  const code = err?.code || '';
+  if (code === 'auth/email-already-in-use') return 'Bu e-posta adresi zaten kayıtlı! Giriş Yap sekmesini kullanın.';
+  if (code === 'auth/invalid-email') return 'Geçerli bir e-posta adresi girin.';
+  if (code === 'auth/weak-password') return 'Şifreniz en az 6 karakter olmalıdır.';
+  if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+    return 'E-posta veya şifre hatalı!';
   }
+  if (code === 'auth/too-many-requests') return 'Çok fazla deneme yaptınız. Lütfen biraz bekleyin.';
+  return err?.message || 'Bir hata oluştu. İnternet bağlantınızı kontrol edin.';
 }
 
 export function showAuthScreenIfNeeded() {
   if (store.state.isLoggedIn) return;
   if (document.getElementById('auth-screen')) return;
 
-  const isRegistered = Boolean(store.state.userPasswordHash);
+  let activeTab = 'login'; // 'login' | 'register'
   const authScreen = document.createElement('div');
   authScreen.id = 'auth-screen';
   authScreen.className = 'fixed inset-0 z-[80] bg-[#1E293B] text-white flex items-center justify-center p-5';
@@ -283,7 +286,12 @@ export function showAuthScreenIfNeeded() {
       <div class="flex flex-col items-center text-center">
         <img src="logo.png" alt="BARVO" class="w-20 h-20 rounded-2xl border border-amber-500/40 shadow-lg mb-3" />
         <h1 class="text-[24px] font-extrabold tracking-wide text-white">BARVO</h1>
-        <p class="text-[12.5px] text-amber-400 font-semibold">${isRegistered ? 'Hesabınıza Giriş Yapın' : '7 Günlük Ücretsiz Deneme Başlat'}</p>
+        <p id="auth-subtitle" class="text-[12.5px] text-amber-400 font-semibold">Hesabınıza Giriş Yapın</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 bg-[#1E293B] p-1 rounded-xl border border-slate-700">
+        <button type="button" id="tab-auth-login" class="py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition">Giriş Yap</button>
+        <button type="button" id="tab-auth-reg" class="py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition">Kayıt Ol</button>
       </div>
 
       <form id="form-auth-login" class="space-y-3">
@@ -292,85 +300,117 @@ export function showAuthScreenIfNeeded() {
           <input id="auth-email-input" type="email" required value="" placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${isRegistered ? 'Şifreniz' : 'Şifre Belirleyin'}</label>
-          <input id="auth-pass-input" type="password" required minlength="4" placeholder="En az 8 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <label id="auth-pass-label" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Şifreniz</label>
+          <input id="auth-pass-input" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
-        ${!isRegistered ? `
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
-            <input id="auth-shop-input" type="text" placeholder="Örn: Makas Berber Salonu" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
-          </div>
-        ` : ''}
+        <div id="auth-shop-wrap" class="hidden">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
+          <input id="auth-shop-input" type="text" placeholder="Örn: Makas Berber Salonu" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+        </div>
         <p id="auth-error-msg" class="hidden text-[12px] font-bold text-red-400"></p>
-        <button type="submit" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition mt-2">
-          ${isRegistered ? '🔓 Giriş Yap' : "🚀 BARVO'ya Başla"}
+        <button type="submit" id="btn-auth-submit" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition mt-2">
+          🔓 Giriş Yap
         </button>
       </form>
 
-      ${isRegistered ? `
-        <div id="auth-forgot-box" class="hidden space-y-2.5 pt-3 border-t border-slate-700">
-          <p class="text-[12px] font-bold text-amber-400">Şifre Sıfırlama</p>
-          <div class="flex gap-2">
-            <input id="forgot-email-input" type="email" placeholder="Kayıtlı e-posta adresiniz" class="flex-1 bg-[#1E293B] border border-slate-600 rounded-xl px-3 py-2 text-[13px] font-semibold text-white" />
-            <button type="button" id="btn-send-reset-code" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-[12px] shrink-0">Kod Gönder</button>
-          </div>
+      <div id="auth-forgot-box" class="hidden space-y-2.5 pt-3 border-t border-slate-700">
+        <p class="text-[12px] font-bold text-amber-400">Şifre Sıfırlama Bağlantısı</p>
+        <div class="flex gap-2">
+          <input id="forgot-email-input" type="email" placeholder="Kayıtlı e-posta adresiniz" class="flex-1 bg-[#1E293B] border border-slate-600 rounded-xl px-3 py-2 text-[13px] font-semibold text-white" />
+          <button type="button" id="btn-send-reset-code" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-[12px] shrink-0">Gönder</button>
         </div>
-        <div id="auth-reset-box" class="hidden space-y-2.5 pt-2 border-t border-slate-700">
-          <p class="text-[11.5px] font-semibold text-emerald-400">E-postanıza 6 haneli sıfırlama kodu gönderildi.</p>
-          <input id="reset-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-bold tracking-widest text-white" />
-          <input id="reset-newpass-input" type="password" minlength="4" placeholder="Yeni şifreniz (en az 4 karakter)" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white" />
-          <button type="button" id="btn-confirm-reset" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-[13px]">Şifreyi Güncelle</button>
-        </div>
-        <div class="text-center">
-          <button type="button" id="btn-forgot-pass" class="text-[12px] font-bold text-amber-400 hover:underline">Şifremi Unuttum</button>
-        </div>
-      ` : ''}
+      </div>
+
+      <div id="auth-forgot-trigger" class="text-center">
+        <button type="button" id="btn-forgot-pass" class="text-[12px] font-bold text-amber-400 hover:underline">Şifremi Unuttum</button>
+      </div>
     </div>
   `;
   document.body.appendChild(authScreen);
+
+  const tabLogin = authScreen.querySelector('#tab-auth-login');
+  const tabReg = authScreen.querySelector('#tab-auth-reg');
+  const subtitle = authScreen.querySelector('#auth-subtitle');
+  const passLabel = authScreen.querySelector('#auth-pass-label');
+  const shopWrap = authScreen.querySelector('#auth-shop-wrap');
+  const submitBtn = authScreen.querySelector('#btn-auth-submit');
+  const forgotTrigger = authScreen.querySelector('#auth-forgot-trigger');
+  const forgotBox = authScreen.querySelector('#auth-forgot-box');
+  const errEl = authScreen.querySelector('#auth-error-msg');
+
+  const setTab = (tab) => {
+    activeTab = tab;
+    errEl.classList.add('hidden');
+    if (tab === 'login') {
+      tabLogin.className = 'py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition';
+      tabReg.className = 'py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition';
+      subtitle.textContent = 'Hesabınıza Giriş Yapın';
+      passLabel.textContent = 'Şifreniz';
+      shopWrap.classList.add('hidden');
+      submitBtn.textContent = '🔓 Giriş Yap';
+      forgotTrigger.classList.remove('hidden');
+    } else {
+      tabReg.className = 'py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition';
+      tabLogin.className = 'py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition';
+      subtitle.textContent = '7 Günlük Ücretsiz Deneme Başlat';
+      passLabel.textContent = 'Şifre Belirleyin';
+      shopWrap.classList.remove('hidden');
+      submitBtn.textContent = "🚀 BARVO'ya Başla";
+      forgotTrigger.classList.add('hidden');
+      forgotBox.classList.add('hidden');
+    }
+  };
+
+  tabLogin?.addEventListener('click', () => setTab('login'));
+  tabReg?.addEventListener('click', () => setTab('register'));
 
   authScreen.querySelector('#form-auth-login')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
     const pass = authScreen.querySelector('#auth-pass-input')?.value || '';
-    const errEl = authScreen.querySelector('#auth-error-msg');
     if (!email || !pass) return;
 
-    const passHash = await hashPassword(pass);
-    if (!isRegistered) {
-      const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
-      store.setAuthCredentials(email, passHash);
-      if (shop) store.setShopName(shop);
-      authScreen.remove();
-      showToast('Hoş geldiniz!', 'success');
-    } else {
-      if (email === (store.state.userEmail || '').toLowerCase() && passHash === store.state.userPasswordHash) {
-        store.setLoggedIn(true);
+    errEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Lütfen bekleyin...';
+
+    try {
+      if (activeTab === 'register') {
+        const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
+        const cred = await fbSignUp(email, pass);
+        store.uid = cred.user.uid;
+        store.setAuthCredentials(email, 'firebase');
+        if (shop) store.setShopName(shop);
+        authScreen.remove();
+        showToast('Hoş geldiniz!', 'success');
+      } else {
+        const cred = await fbSignIn(email, pass);
+        store.uid = cred.user.uid;
+        await store.loadFromCloud(cred.user.uid);
+        store.setAuthCredentials(email, 'firebase');
         authScreen.remove();
         showToast('Tekrar hoş geldiniz!', 'success');
-      } else {
-        errEl.textContent = 'E-posta veya şifre hatalı!';
-        errEl.classList.remove('hidden');
       }
+    } catch (err) {
+      errEl.textContent = getFirebaseErrorMessage(err);
+      errEl.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = activeTab === 'register' ? "🚀 BARVO'ya Başla" : '🔓 Giriş Yap';
     }
   });
 
-  let pendingResetCode = null;
-  let pendingResetEmail = null;
-
   authScreen.querySelector('#btn-forgot-pass')?.addEventListener('click', () => {
-    authScreen.querySelector('#auth-error-msg')?.classList.add('hidden');
-    authScreen.querySelector('#auth-forgot-box')?.classList.toggle('hidden');
+    errEl.classList.add('hidden');
+    forgotBox?.classList.toggle('hidden');
     authScreen.querySelector('#forgot-email-input')?.focus();
   });
 
   authScreen.querySelector('#btn-send-reset-code')?.addEventListener('click', async () => {
     const email = authScreen.querySelector('#forgot-email-input')?.value?.trim().toLowerCase();
-    const errEl = authScreen.querySelector('#auth-error-msg');
     const sendBtn = authScreen.querySelector('#btn-send-reset-code');
 
-    if (!email || email !== (store.state.userEmail || '').toLowerCase()) {
-      errEl.textContent = 'Kayıtlı e-posta adresinizle eşleşmiyor.';
+    if (!email) {
+      errEl.textContent = 'Lütfen e-posta adresinizi girin.';
       errEl.classList.remove('hidden');
       return;
     }
@@ -378,57 +418,28 @@ export function showAuthScreenIfNeeded() {
     errEl.classList.add('hidden');
     if (sendBtn) sendBtn.textContent = '...';
 
-    pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
-    pendingResetEmail = email;
-
     try {
-      const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service_id: 'service_fykz84o',
-          template_id: 'template_0p3r1zn',
-          user_id: 'UqfXl9CgkkIRcfb4W',
-          template_params: {
-            to_email: email,
-            reset_code: pendingResetCode
-          }
-        })
-      });
-      if (!resp.ok) {
-        const errTxt = await resp.text();
-        throw new Error(errTxt || `HTTP ${resp.status}`);
-      }
-      authScreen.querySelector('#auth-forgot-box')?.classList.add('hidden');
-      authScreen.querySelector('#auth-reset-box')?.classList.remove('hidden');
-      showToast('Sıfırlama kodu e-postanıza gönderildi', 'success');
+      await fbResetPassword(email);
+      forgotBox?.classList.add('hidden');
+      showToast('Şifre sıfırlama bağlantısı e-postanıza gönderildi!', 'success');
     } catch (err) {
-      errEl.textContent = `E-posta gönderilemedi: ${err.message || 'Bağlantı hatası'}`;
+      errEl.textContent = getFirebaseErrorMessage(err);
       errEl.classList.remove('hidden');
-      if (sendBtn) sendBtn.textContent = 'Kod Gönder';
+    } finally {
+      if (sendBtn) sendBtn.textContent = 'Gönder';
     }
-  });
-
-  authScreen.querySelector('#btn-confirm-reset')?.addEventListener('click', async () => {
-    const code = authScreen.querySelector('#reset-code-input')?.value?.trim();
-    const newPass = authScreen.querySelector('#reset-newpass-input')?.value?.trim();
-    const errEl = authScreen.querySelector('#auth-error-msg');
-
-    if (!pendingResetCode || code !== pendingResetCode) {
-      errEl.textContent = 'Girdiğiniz 6 haneli kod hatalı!';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    if (!newPass || newPass.length < 4) {
-      errEl.textContent = 'Yeni şifreniz en az 4 karakter olmalıdır.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    const newHash = await hashPassword(newPass);
-    store.setAuthCredentials(pendingResetEmail, newHash);
-    pendingResetCode = null;
-    authScreen.remove();
-    showToast('Şifreniz güncellendi ve giriş yapıldı!', 'success');
   });
 }
-showAuthScreenIfNeeded();
+
+fbOnAuthChange(async (user) => {
+  if (user) {
+    store.uid = user.uid;
+    await store.loadFromCloud(user.uid);
+    store.setLoggedIn(true);
+    document.getElementById('auth-screen')?.remove();
+  } else {
+    store.uid = null;
+    store.setLoggedIn(false);
+    showAuthScreenIfNeeded();
+  }
+});

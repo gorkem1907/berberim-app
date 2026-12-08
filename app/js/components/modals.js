@@ -1,4 +1,5 @@
 import { store, formatTL, getTodayISO } from '../store.js';
+import { fbSignOut } from '../firebase.js';
 import { processVoiceCommand } from '../nlp.js';
 import { requestNotificationPermission, sendAppointmentNotification, showReminderPromptBanner, speakTurkish, checkAppUpdate, APP_VERSION } from '../notifications.js';
 
@@ -1183,7 +1184,8 @@ export function openSettingsModal(showToast) {
     closeModal();
   });
 
-  document.getElementById('btn-app-logout')?.addEventListener('click', () => {
+  document.getElementById('btn-app-logout')?.addEventListener('click', async () => {
+    try { await fbSignOut(); } catch {}
     store.setLoggedIn(false);
     closeModal();
     location.reload();

@@ -1,4 +1,5 @@
-// Central Reactive Store & LocalStorage Persistence
+// Central Reactive Store & LocalStorage + Firestore Cloud Persistence
+import { fbSaveUserState, fbLoadUserState } from './firebase.js';
 
 const STORAGE_KEY = 'berber_app_state_v1';
 
@@ -80,7 +81,22 @@ function createInitialState() {
 class Store {
   constructor() {
     this.listeners = new Set();
+    this.uid = null;
+    this.cloudTimer = null;
     this.state = this.load();
+  }
+
+  async loadFromCloud(uid) {
+    this.uid = uid;
+    const cloudState = await fbLoadUserState(uid);
+    if (cloudState) {
+      this.state = { ...createInitialState(), ...cloudState, isLoggedIn: true };
+      this.save(this.state);
+      this.listeners.forEach(fn => fn(this.state));
+    } else if (uid) {
+      // First time on cloud: push local state up
+      fbSaveUserState(uid, this.state);
+    }
   }
 
   load() {
@@ -112,6 +128,10 @@ class Store {
 
   notify() {
     this.save();
+    if (this.uid) {
+      clearTimeout(this.cloudTimer);
+      this.cloudTimer = setTimeout(() => fbSaveUserState(this.uid, this.state), 600);
+    }
     this.listeners.forEach(fn => fn(this.state));
   }
 
