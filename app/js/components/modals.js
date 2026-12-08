@@ -1209,6 +1209,10 @@ export function openSettingsModal(showToast) {
   });
 
   document.getElementById('btn-add-staff')?.addEventListener('click', () => {
+    if (!store.isPro()) {
+      showToast('Personel Yönetimi sadece Pro üyelere özeldir!', 'error');
+      return;
+    }
     const name = document.getElementById('staff-name-input')?.value?.trim();
     const code = document.getElementById('staff-code-input')?.value?.trim();
     if (!name || !code) {
