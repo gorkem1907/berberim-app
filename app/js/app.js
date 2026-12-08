@@ -289,7 +289,7 @@ export function showAuthScreenIfNeeded() {
       <form id="form-auth-login" class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">E-posta Adresiniz</label>
-          <input id="auth-email-input" type="email" required value="${store.state.userEmail || ''}" placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <input id="auth-email-input" type="email" required value="" placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${isRegistered ? 'Şifreniz' : 'Şifre Belirleyin'}</label>
@@ -308,6 +308,12 @@ export function showAuthScreenIfNeeded() {
       </form>
 
       ${isRegistered ? `
+        <div id="auth-reset-box" class="hidden space-y-2.5 pt-2 border-t border-slate-700">
+          <p class="text-[11.5px] font-semibold text-emerald-400">E-postanıza 6 haneli sıfırlama kodu gönderildi.</p>
+          <input id="reset-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-bold tracking-widest text-white" />
+          <input id="reset-newpass-input" type="password" minlength="4" placeholder="Yeni şifreniz (en az 4 karakter)" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white" />
+          <button type="button" id="btn-confirm-reset" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-[13px]">Şifreyi Güncelle</button>
+        </div>
         <div class="text-center">
           <button type="button" id="btn-forgot-pass" class="text-[12px] font-bold text-amber-400 hover:underline">Şifremi Unuttum</button>
         </div>
@@ -342,21 +348,71 @@ export function showAuthScreenIfNeeded() {
     }
   });
 
+  let pendingResetCode = null;
+  let pendingResetEmail = null;
+
   authScreen.querySelector('#btn-forgot-pass')?.addEventListener('click', async () => {
     const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
     const errEl = authScreen.querySelector('#auth-error-msg');
+    const forgotBtn = authScreen.querySelector('#btn-forgot-pass');
+
     if (!email || email !== (store.state.userEmail || '').toLowerCase()) {
-      errEl.textContent = 'Şifre sıfırlamak için kayıtlı e-posta adresinizi yazın.';
+      errEl.textContent = 'Şifre sıfırlama kodu göndermek için kayıtlı e-posta adresinizi yazın.';
       errEl.classList.remove('hidden');
       return;
     }
-    const newPass = prompt('Yeni şifrenizi girin (en az 4 karakter):');
-    if (newPass && newPass.trim().length >= 4) {
-      const newHash = await hashPassword(newPass.trim());
-      store.setAuthCredentials(email, newHash);
-      authScreen.remove();
-      showToast('Şifreniz güncellendi ve giriş yapıldı', 'success');
+
+    errEl.classList.add('hidden');
+    if (forgotBtn) forgotBtn.textContent = 'Gönderiliyor...';
+
+    pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
+    pendingResetEmail = email;
+
+    try {
+      const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: 'service_fykz84o',
+          template_id: 'template_0p3r1zn',
+          user_id: 'UqfXl9CgkkIRcfb4W',
+          template_params: {
+            to_email: email,
+            reset_code: pendingResetCode
+          }
+        })
+      });
+      if (!resp.ok) throw new Error('mail_error');
+      authScreen.querySelector('#auth-reset-box')?.classList.remove('hidden');
+      if (forgotBtn) forgotBtn.textContent = 'Kodu Tekrar Gönder';
+      showToast('Sıfırlama kodu e-postanıza gönderildi', 'success');
+    } catch {
+      errEl.textContent = 'E-posta gönderilemedi. İnternet bağlantınızı kontrol edin.';
+      errEl.classList.remove('hidden');
+      if (forgotBtn) forgotBtn.textContent = 'Şifremi Unuttum';
     }
+  });
+
+  authScreen.querySelector('#btn-confirm-reset')?.addEventListener('click', async () => {
+    const code = authScreen.querySelector('#reset-code-input')?.value?.trim();
+    const newPass = authScreen.querySelector('#reset-newpass-input')?.value?.trim();
+    const errEl = authScreen.querySelector('#auth-error-msg');
+
+    if (!pendingResetCode || code !== pendingResetCode) {
+      errEl.textContent = 'Girdiğiniz 6 haneli kod hatalı!';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (!newPass || newPass.length < 4) {
+      errEl.textContent = 'Yeni şifreniz en az 4 karakter olmalıdır.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    const newHash = await hashPassword(newPass);
+    store.setAuthCredentials(pendingResetEmail, newHash);
+    pendingResetCode = null;
+    authScreen.remove();
+    showToast('Şifreniz güncellendi ve giriş yapıldı!', 'success');
   });
 }
 showAuthScreenIfNeeded();
