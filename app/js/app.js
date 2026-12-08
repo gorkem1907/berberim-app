@@ -293,7 +293,7 @@ export function showAuthScreenIfNeeded() {
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${isRegistered ? 'Şifreniz' : 'Şifre Belirleyin'}</label>
-          <input id="auth-pass-input" type="password" required minlength="4" placeholder="En az 4 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <input id="auth-pass-input" type="password" required minlength="4" placeholder="En az 8 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
         ${!isRegistered ? `
           <div>
