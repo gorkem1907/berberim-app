@@ -7,13 +7,38 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-[#0A0908] text-[#F3EDE3] min-h-screen flex items-center justify-center p-4 font-sans">
-  <div class="w-full max-w-md bg-[#171411] border border-[#C79A5B]/30 rounded-3xl p-6 shadow-2xl space-y-5">
+
+  <!-- Admin Login Gate -->
+  <div id="admin-login-box" class="w-full max-w-md bg-[#171411] border border-[#C79A5B]/30 rounded-3xl p-6 shadow-2xl space-y-5">
     <div class="flex items-center gap-3">
       <img src="logo.png" alt="BARVO" class="w-11 h-11 rounded-xl border border-[#C79A5B]/40" />
       <div>
         <h1 class="text-xl font-extrabold tracking-wide text-white">BARVO Admin</h1>
-        <p class="text-xs text-[#A8A095]">Cihaza Özel Pro Kod Üretici</p>
+        <p class="text-xs text-[#A8A095]">Yönetici Girişi</p>
       </div>
+    </div>
+
+    <form id="form-admin-login" class="space-y-3">
+      <label class="block text-xs font-bold uppercase tracking-wider text-[#C79A5B]">Yönetici Parolası</label>
+      <input id="admin-pass-input" type="password" required placeholder="••••••••" class="w-full bg-[#0A0908] border border-[#C79A5B]/40 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none focus:border-[#E2BE87]" />
+      <p id="login-error" class="hidden text-xs font-bold text-red-400">Hatalı yönetici parolası!</p>
+      <button type="submit" class="w-full bg-gradient-to-r from-[#D4A76A] to-[#B08245] text-[#0A0908] font-extrabold py-3 rounded-xl shadow-lg active:scale-95 transition">
+        🔒 Giriş Yap
+      </button>
+    </form>
+  </div>
+
+  <!-- Admin Generator Panel (Hidden until unlocked) -->
+  <div id="admin-panel-box" class="hidden w-full max-w-md bg-[#171411] border border-[#C79A5B]/30 rounded-3xl p-6 shadow-2xl space-y-5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="logo.png" alt="BARVO" class="w-11 h-11 rounded-xl border border-[#C79A5B]/40" />
+        <div>
+          <h1 class="text-xl font-extrabold tracking-wide text-white">BARVO Admin</h1>
+          <p class="text-xs text-[#A8A095]">Cihaza Özel Pro Kod Üretici</p>
+        </div>
+      </div>
+      <button id="btn-admin-logout" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Kilitle</button>
     </div>
 
     <div class="space-y-2">
@@ -35,6 +60,33 @@
   </div>
 
   <script>
+    const ADMIN_HASH = 'c42aca1ce5da89ae941168f0b5a607219ffdddc06679b76d43757c8be726c21c';
+
+    async function sha256(str) {
+      const buf = new TextEncoder().encode(str);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    document.getElementById('form-admin-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('admin-pass-input').value;
+      const h = await sha256('BARVO_SALT_#2026:' + pass);
+      if (h === ADMIN_HASH) {
+        document.getElementById('admin-login-box').classList.add('hidden');
+        document.getElementById('admin-panel-box').classList.remove('hidden');
+        document.getElementById('login-error').classList.add('hidden');
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-admin-logout').addEventListener('click', () => {
+      document.getElementById('admin-pass-input').value = '';
+      document.getElementById('admin-panel-box').classList.add('hidden');
+      document.getElementById('admin-login-box').classList.remove('hidden');
+    });
+
     function computeProSignature(deviceCode) {
       const secret = 'BARVO_PRO_2026_KEY';
       let hash = 0;
