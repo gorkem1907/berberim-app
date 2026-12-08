@@ -1523,9 +1523,18 @@ export function openProPaywallModal(reason = '', showToast) {
           </div>
         </div>
       ` : `
-        <div class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+        <div class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-2xl text-center">
           ✅ BARVO Pro Aktif
         </div>
+        ${store.state.subscription?.autoRenew !== false ? `
+          <button id="btn-cancel-pro-renewal" type="button" class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-[12px] font-bold border border-stone-200 transition">
+            Üyelik Yenilemesini İptal Et
+          </button>
+        ` : `
+          <p class="text-[11.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+            Yenileme iptal edildi. Üyeliğiniz ${store.state.subscription?.proExpiresAt || '-'} tarihine kadar aktif kalacaktır.
+          </p>
+        `}
       `}
     </div>
   `);
@@ -1568,5 +1577,11 @@ export function openProPaywallModal(reason = '', showToast) {
     store.setPlan('pro', daysMap[selectedBilling] || 365);
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
+  });
+
+  document.getElementById('btn-cancel-pro-renewal')?.addEventListener('click', () => {
+    store.cancelProRenewal();
+    showToast(`Yenileme iptal edildi (${store.state.subscription?.proExpiresAt || ''} tarihine kadar aktif)`, 'info');
+    openProPaywallModal('', showToast);
   });
 }

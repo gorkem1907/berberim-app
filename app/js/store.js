@@ -51,6 +51,7 @@ function createInitialState() {
       trialStartDate: today,
       trialDays: 7,
       proExpiresAt: '',
+      autoRenew: true,
       voiceUsage: { date: today, count: 0 }
     },
     selectedDate: today,
@@ -216,8 +217,16 @@ class Store {
     }
     if (plan === 'pro') {
       this.state.subscription.proExpiresAt = getTodayISO(durationDays);
+      this.state.subscription.autoRenew = true;
     }
     this.notify();
+  }
+
+  cancelProRenewal() {
+    if (this.state.subscription) {
+      this.state.subscription.autoRenew = false;
+      this.notify();
+    }
   }
 
   getProDaysLeft() {
