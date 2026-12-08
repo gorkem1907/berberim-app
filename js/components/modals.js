@@ -1,4 +1,5 @@
 import { store, formatTL, getTodayISO } from '../store.js';
+import { fbSignOut } from '../firebase.js';
 import { processVoiceCommand } from '../nlp.js';
 import { requestNotificationPermission, sendAppointmentNotification, showReminderPromptBanner, speakTurkish, checkAppUpdate, APP_VERSION } from '../notifications.js';
 
@@ -909,7 +910,7 @@ export function openSettingsModal(showToast) {
             ${store.state.subscription?.plan === 'pro' ? '👑 BARVO PRO AKTİF' : store.isPro() ? `👑 ÜCRETSİZ DENEME · ${store.getTrialDaysLeft()} GÜN KALDI` : '🆓 ÜCRETSİZ PLAN'}
           </p>
           <p class="text-[14px] font-extrabold mt-0.5">
-            ${store.state.subscription?.plan === 'pro' ? 'Tüm Pro özellikler sınırsız açık' : 'Sınırsız Sesli Asistan & WhatsApp Hatırlatma'}
+            ${store.state.subscription?.plan === 'pro' ? `Bitiş: ${store.state.subscription?.proExpiresAt || 'Aktif'} (${store.getProDaysLeft()} gün kaldı)` : 'Sınırsız Sesli Asistan & WhatsApp Hatırlatma'}
           </p>
         </div>
         <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[12px] font-extrabold shrink-0">
@@ -1027,12 +1028,39 @@ export function openSettingsModal(showToast) {
       <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl shadow-md">Ayarları Kaydet</button>
     </form>
 
+    ${!store.state.staffMode ? `
+      <div class="pt-4 mt-4 border-t border-stone-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <p class="text-[12px] font-extrabold uppercase tracking-wider text-slate-700">✂️ Personel Yönetimi (Pro)</p>
+          <span class="text-[11px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg">Salon Kodu: ${store.state.salonCode || (store.uid ? store.uid.slice(0, 6).toUpperCase() : '-')}</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="staff-name-input" type="text" placeholder="Personel Adı" class="flex-1 min-w-0 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold" />
+          <input id="staff-code-input" type="text" placeholder="Şifre/Kod" class="w-24 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold" />
+          <button id="btn-add-staff" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold text-[12px] shrink-0">Ekle</button>
+        </div>
+        <div class="space-y-1.5">
+          ${(store.state.staffMembers || []).map(s => `
+            <div class="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 text-[12.5px]">
+              <span class="font-bold text-slate-800">👤 ${s.name} <span class="text-slate-400 font-normal">(Kod: ${s.code})</span></span>
+              <button type="button" class="btn-remove-staff text-red-600 font-bold text-[11px]" data-id="${s.id}">Sil</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     <div class="pt-4 mt-4 border-t border-stone-200 space-y-2">
       <button id="btn-check-update" type="button" class="w-full py-2.5 rounded-xl bg-stone-100 text-slate-800 font-bold text-[13px] border border-stone-200 hover:bg-stone-200 active:scale-95 transition">
         🔄 Güncellemeleri Kontrol Et (v${APP_VERSION})
       </button>
-      <button id="btn-reset-kasa" type="button" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[13px] border border-amber-200 hover:bg-amber-100 active:scale-95 transition">
-        Kasayı Sıfırla
+      ${!store.state.staffMode ? `
+        <button id="btn-reset-kasa" type="button" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[13px] border border-amber-200 hover:bg-amber-100 active:scale-95 transition">
+          Kasayı Sıfırla
+        </button>
+      ` : ''}
+      <button id="btn-app-logout" type="button" class="w-full py-2.5 rounded-xl bg-red-50 text-brand-red font-bold text-[13px] border border-red-200 hover:bg-red-100 active:scale-95 transition">
+        🚪 Çıkış Yap (${store.state.staffMode ? 'Personel: ' + store.state.staffName : (store.state.userEmail || 'Hesap')})
       </button>
     </div>
   `);
@@ -1178,6 +1206,36 @@ export function openSettingsModal(showToast) {
     store.resetKasa();
     showToast('Kasa sıfırlandı', 'info');
     closeModal();
+  });
+
+  document.getElementById('btn-add-staff')?.addEventListener('click', () => {
+    const name = document.getElementById('staff-name-input')?.value?.trim();
+    const code = document.getElementById('staff-code-input')?.value?.trim();
+    if (!name || !code) {
+      showToast('Personel adı ve kodu girin', 'error');
+      return;
+    }
+    store.addStaffMember(name, code);
+    showToast(`${name} eklendi!`, 'success');
+    openSettingsModal(showToast);
+  });
+
+  document.querySelectorAll('.btn-remove-staff').forEach(btn => {
+    btn.addEventListener('click', () => {
+      store.removeStaffMember(btn.dataset.id);
+      openSettingsModal(showToast);
+    });
+  });
+
+  document.getElementById('btn-app-logout')?.addEventListener('click', async () => {
+    if (store.state.staffMode) {
+      store.clearStaffSession();
+    } else {
+      try { await fbSignOut(); } catch {}
+      store.setLoggedIn(false);
+    }
+    closeModal();
+    location.reload();
   });
 }
 
@@ -1449,7 +1507,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? `BARVO Pro üyeliğiniz aktif · Bitiş: ${store.state.subscription?.proExpiresAt || '-'} (${store.getProDaysLeft()} gün kaldı).` : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1514,9 +1572,18 @@ export function openProPaywallModal(reason = '', showToast) {
           </div>
         </div>
       ` : `
-        <div class="w-full bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-center">
+        <div class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-2xl text-center">
           ✅ BARVO Pro Aktif
         </div>
+        ${store.state.subscription?.autoRenew !== false ? `
+          <button id="btn-cancel-pro-renewal" type="button" class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-[12px] font-bold border border-stone-200 transition">
+            Üyelik Yenilemesini İptal Et
+          </button>
+        ` : `
+          <p class="text-[11.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+            Yenileme iptal edildi. Üyeliğiniz ${store.state.subscription?.proExpiresAt || '-'} tarihine kadar aktif kalacaktır.
+          </p>
+        `}
       `}
     </div>
   `);
@@ -1555,8 +1622,15 @@ export function openProPaywallModal(reason = '', showToast) {
       showToast('Bu kod bu cihaz için geçerli değil!', 'info');
       return;
     }
-    store.setPlan('pro');
+    const daysMap = { '1m': 30, '3m': 90, '6m': 180, '12m': 365 };
+    store.setPlan('pro', daysMap[selectedBilling] || 365);
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
+  });
+
+  document.getElementById('btn-cancel-pro-renewal')?.addEventListener('click', () => {
+    store.cancelProRenewal();
+    showToast(`Yenileme iptal edildi (${store.state.subscription?.proExpiresAt || ''} tarihine kadar aktif)`, 'info');
+    openProPaywallModal('', showToast);
   });
 }
