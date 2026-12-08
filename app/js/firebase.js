@@ -25,6 +25,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = 'tr';
 const db = getFirestore(app);
 
 export async function fbSignUp(email, password) {
