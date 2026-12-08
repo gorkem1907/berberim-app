@@ -1,5 +1,5 @@
 import { store, formatDateHeader, getTodayISO } from './store.js';
-import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate, requestNotificationPermission } from './notifications.js';
+import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate } from './notifications.js';
 import { processVoiceCommand } from './nlp.js';
 import { renderRandevuView } from './components/randevu.js';
 import { renderKasaView, lockKasa } from './components/kasa.js';
@@ -113,9 +113,6 @@ store.subscribe(() => {
 
 // Start 15/30/60-minute appointment notification scheduler
 startNotificationScheduler(showToast);
-if ('Notification' in window && Notification.permission === 'default') {
-  requestNotificationPermission().catch(() => {});
-}
 
 // Check for app updates on startup
 setTimeout(() => checkAppUpdate(showToast, false), 2500);
@@ -176,81 +173,11 @@ export function syncHandsFreeMode() {
       commandText = afterWake;
     }
 
-    // Handle pending hands-free match confirmation via voice ("evet" / "hayır")
-    if (window._pendingHandsFreeMatch) {
-      const lower = commandText.toLocaleLowerCase('tr-TR').trim();
-      const pending = window._pendingHandsFreeMatch;
-      if (lower.includes('evet') || lower.includes('tamam') || lower.includes('onayla') || lower.includes('eşleştir')) {
-        window._pendingHandsFreeMatch = null;
-        document.getElementById('hf-match-prompt')?.remove();
-        store.addAppointment({
-          ...pending.apptPayload,
-          customerName: pending.matchedContact.name,
-          phone: pending.matchedContact.phone || ''
-        });
-        store.setSelectedDate(pending.apptPayload.date);
-        showToast(`${pending.matchedContact.name} ile eşleştirildi · Saat ${pending.apptPayload.time} randevu eklendi`, 'success');
-        speakTurkish(`${pending.matchedContact.name} ile eşleştirildi, randevu eklendi.`);
-        switchTab('randevu');
-        if (statusText) statusText.textContent = 'Eller Serbest Aktif · "Usta" deyin';
-        return;
-      }
-      if (lower.includes('hayır') || lower.includes('yeni') || lower.includes('iptal')) {
-        window._pendingHandsFreeMatch = null;
-        document.getElementById('hf-match-prompt')?.remove();
-        store.addAppointment(pending.apptPayload);
-        store.setSelectedDate(pending.apptPayload.date);
-        showToast(`${pending.apptPayload.customerName} için saat ${pending.apptPayload.time} randevu eklendi`, 'success');
-        speakTurkish(`${pending.apptPayload.customerName} için yeni randevu eklendi.`);
-        switchTab('randevu');
-        if (statusText) statusText.textContent = 'Eller Serbest Aktif · "Usta" deyin';
-        return;
-      }
-    }
-
     const res = processVoiceCommand(commandText);
     if (res.ok) {
-      if (res.type === 'confirm_match') {
-        window._pendingHandsFreeMatch = res;
-        speakTurkish(res.message + ' Evet veya hayır deyin.');
-        document.getElementById('hf-match-prompt')?.remove();
-        const box = document.createElement('div');
-        box.id = 'hf-match-prompt';
-        box.className = 'fixed top-16 left-4 right-4 z-[9999] bg-slate-900 text-white border border-amber-400/50 rounded-2xl p-4 shadow-2xl';
-        box.innerHTML = `
-          <div class="text-xs font-bold text-amber-400 mb-1">💡 ${res.title}</div>
-          <div class="text-sm mb-3">${res.message}</div>
-          <div class="flex gap-2">
-            <button id="hf-btn-yes" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold">✓ Evet, Eşleştir</button>
-            <button id="hf-btn-no" class="flex-1 py-2 px-3 rounded-xl bg-slate-700 text-white text-xs font-bold">✕ Hayır, Yeni Ekle</button>
-          </div>
-        `;
-        document.body.appendChild(box);
-        document.getElementById('hf-btn-yes').onclick = () => {
-          window._pendingHandsFreeMatch = null;
-          box.remove();
-          store.addAppointment({
-            ...res.apptPayload,
-            customerName: res.matchedContact.name,
-            phone: res.matchedContact.phone || ''
-          });
-          store.setSelectedDate(res.apptPayload.date);
-          showToast(`${res.matchedContact.name} ile eşleştirildi · Saat ${res.apptPayload.time} randevu eklendi`, 'success');
-          switchTab('randevu');
-        };
-        document.getElementById('hf-btn-no').onclick = () => {
-          window._pendingHandsFreeMatch = null;
-          box.remove();
-          store.addAppointment(res.apptPayload);
-          store.setSelectedDate(res.apptPayload.date);
-          showToast(`${res.apptPayload.customerName} için saat ${res.apptPayload.time} randevu eklendi`, 'success');
-          switchTab('randevu');
-        };
-      } else {
-        showToast(`${res.title}: ${res.message}`, 'success');
-        speakTurkish(res.message);
-        if (res.navigateTo) switchTab(res.navigateTo);
-      }
+      showToast(`${res.title}: ${res.message}`, 'success');
+      speakTurkish(res.message);
+      if (res.navigateTo) switchTab(res.navigateTo);
     } else {
       showToast(res.message, 'info');
     }
@@ -331,3 +258,47 @@ document.getElementById('modal-backdrop')?.addEventListener('click', closeModal)
 
 // Initial render
 render();
+
+// Email Login Gate
+function showAuthScreenIfNeeded() {
+  if (store.state.userEmail) return;
+  if (document.getElementById('auth-screen')) return;
+  const authScreen = document.createElement('div');
+  authScreen.id = 'auth-screen';
+  authScreen.className = 'fixed inset-0 z-[80] bg-[#1E293B] text-white flex items-center justify-center p-5';
+  authScreen.innerHTML = `
+    <div class="w-full max-w-[380px] bg-[#0F172A] border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex flex-col items-center text-center">
+        <img src="logo.png" alt="BARVO" class="w-20 h-20 rounded-2xl border border-amber-500/40 shadow-lg mb-3" />
+        <h1 class="text-[24px] font-extrabold tracking-wide text-white">BARVO</h1>
+        <p class="text-[12.5px] text-amber-400 font-semibold">Sesli Berber Asistanı</p>
+      </div>
+      <form id="form-auth-login" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">E-posta Adresiniz</label>
+          <input id="auth-email-input" type="email" required placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-3 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
+          <input id="auth-shop-input" type="text" placeholder="Örn: Makas Berber Salonu" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-3 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition mt-2">
+          🚀 BARVO'ya Giriş Yap
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-400 text-center">7 günlük ücretsiz Pro denemeniz otomatik başlar.</p>
+    </div>
+  `;
+  document.body.appendChild(authScreen);
+  authScreen.querySelector('#form-auth-login')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = authScreen.querySelector('#auth-email-input')?.value?.trim();
+    const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
+    if (!email) return;
+    store.setUserEmail(email);
+    if (shop) store.setShopName(shop);
+    authScreen.remove();
+    showToast('Hoş geldiniz!', 'success');
+  });
+}
+showAuthScreenIfNeeded();

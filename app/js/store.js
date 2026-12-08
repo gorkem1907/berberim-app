@@ -36,6 +36,7 @@ function createInitialState() {
 
   return {
     shopName: 'Berber Salonu',
+    userEmail: '',
     shopLogo: '',
     notificationsEnabled: true,
     reminderLeadMinutes: 60, // 15 | 30 | 60
@@ -47,6 +48,7 @@ function createInitialState() {
       plan: 'trial', // 'trial' | 'free' | 'pro'
       trialStartDate: today,
       trialDays: 7,
+      proExpiresAt: '',
       voiceUsage: { date: today, count: 0 }
     },
     selectedDate: today,
@@ -187,13 +189,28 @@ class Store {
     return false;
   }
 
-  setPlan(plan) {
+  setUserEmail(email) {
+    this.state.userEmail = (email || '').trim();
+    this.notify();
+  }
+
+  setPlan(plan, durationDays = 365) {
     if (!this.state.subscription) {
-      this.state.subscription = { plan, trialStartDate: getTodayISO(0), trialDays: 14, voiceUsage: { date: getTodayISO(0), count: 0 } };
+      this.state.subscription = { plan, trialStartDate: getTodayISO(0), trialDays: 7, proExpiresAt: '', voiceUsage: { date: getTodayISO(0), count: 0 } };
     } else {
       this.state.subscription.plan = plan;
     }
+    if (plan === 'pro') {
+      this.state.subscription.proExpiresAt = getTodayISO(durationDays);
+    }
     this.notify();
+  }
+
+  getProDaysLeft() {
+    const exp = this.state.subscription?.proExpiresAt;
+    if (!exp) return 365;
+    const diff = Math.ceil((new Date(exp) - new Date(getTodayISO(0))) / (1000 * 60 * 60 * 24));
+    return Math.max(0, diff);
   }
 
   canUseVoiceCommand() {

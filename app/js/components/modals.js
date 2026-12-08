@@ -909,7 +909,7 @@ export function openSettingsModal(showToast) {
             ${store.state.subscription?.plan === 'pro' ? '👑 BARVO PRO AKTİF' : store.isPro() ? `👑 ÜCRETSİZ DENEME · ${store.getTrialDaysLeft()} GÜN KALDI` : '🆓 ÜCRETSİZ PLAN'}
           </p>
           <p class="text-[14px] font-extrabold mt-0.5">
-            ${store.state.subscription?.plan === 'pro' ? 'Tüm Pro özellikler sınırsız açık' : 'Sınırsız Sesli Asistan & WhatsApp Hatırlatma'}
+            ${store.state.subscription?.plan === 'pro' ? `Bitiş: ${store.state.subscription?.proExpiresAt || 'Aktif'} (${store.getProDaysLeft()} gün kaldı)` : 'Sınırsız Sesli Asistan & WhatsApp Hatırlatma'}
           </p>
         </div>
         <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[12px] font-extrabold shrink-0">
@@ -1449,7 +1449,7 @@ export function openProPaywallModal(reason = '', showToast) {
       </div>
       <h2 class="text-[22px] font-extrabold leading-tight mt-2.5">Dükkânını Sesle Yönet,<br/>Hiç Randevu Kaçırma</h2>
       <p class="text-[12.5px] text-slate-300 mt-1.5">
-        ${reason ? reason : isAlreadyPro ? 'BARVO Pro üyeliğiniz aktif.' : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
+        ${reason ? reason : isAlreadyPro ? `BARVO Pro üyeliğiniz aktif · Bitiş: ${store.state.subscription?.proExpiresAt || '-'} (${store.getProDaysLeft()} gün kaldı).` : daysLeft > 0 ? `7 günlük ücretsiz Pro denemenizde ${daysLeft} gün kaldı.` : 'Ücretsiz deneme süreniz doldu. Pro ile tüm sınırları kaldırın.'}
       </p>
     </div>
 
@@ -1555,7 +1555,8 @@ export function openProPaywallModal(reason = '', showToast) {
       showToast('Bu kod bu cihaz için geçerli değil!', 'info');
       return;
     }
-    store.setPlan('pro');
+    const daysMap = { '1m': 30, '3m': 90, '6m': 180, '12m': 365 };
+    store.setPlan('pro', daysMap[selectedBilling] || 365);
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
   });
