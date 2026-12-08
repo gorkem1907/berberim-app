@@ -259,10 +259,22 @@ document.getElementById('modal-backdrop')?.addEventListener('click', closeModal)
 // Initial render
 render();
 
-// Email Login Gate
-function showAuthScreenIfNeeded() {
-  if (store.state.userEmail) return;
+// Email + Password Login Gate
+async function hashPassword(str) {
+  try {
+    const buf = new TextEncoder().encode('BARVO_AUTH:' + str);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+}
+
+export function showAuthScreenIfNeeded() {
+  if (store.state.isLoggedIn) return;
   if (document.getElementById('auth-screen')) return;
+
+  const isRegistered = Boolean(store.state.userPasswordHash);
   const authScreen = document.createElement('div');
   authScreen.id = 'auth-screen';
   authScreen.className = 'fixed inset-0 z-[80] bg-[#1E293B] text-white flex items-center justify-center p-5';
@@ -271,34 +283,80 @@ function showAuthScreenIfNeeded() {
       <div class="flex flex-col items-center text-center">
         <img src="logo.png" alt="BARVO" class="w-20 h-20 rounded-2xl border border-amber-500/40 shadow-lg mb-3" />
         <h1 class="text-[24px] font-extrabold tracking-wide text-white">BARVO</h1>
-        <p class="text-[12.5px] text-amber-400 font-semibold">Sesli Berber Asistanı</p>
+        <p class="text-[12.5px] text-amber-400 font-semibold">${isRegistered ? 'Hesabınıza Giriş Yapın' : '7 Günlük Ücretsiz Deneme Başlat'}</p>
       </div>
+
       <form id="form-auth-login" class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">E-posta Adresiniz</label>
-          <input id="auth-email-input" type="email" required placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-3 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <input id="auth-email-input" type="email" required value="${store.state.userEmail || ''}" placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
-          <input id="auth-shop-input" type="text" placeholder="Örn: Makas Berber Salonu" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-3 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${isRegistered ? 'Şifreniz' : 'Şifre Belirleyin'}</label>
+          <input id="auth-pass-input" type="password" required minlength="4" placeholder="En az 4 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
+        ${!isRegistered ? `
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
+            <input id="auth-shop-input" type="text" placeholder="Örn: Makas Berber Salonu" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          </div>
+        ` : ''}
+        <p id="auth-error-msg" class="hidden text-[12px] font-bold text-red-400"></p>
         <button type="submit" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition mt-2">
-          🚀 BARVO'ya Giriş Yap
+          ${isRegistered ? '🔓 Giriş Yap' : "🚀 BARVO'ya Başla"}
         </button>
       </form>
-      <p class="text-[11px] text-slate-400 text-center">7 günlük ücretsiz Pro denemeniz otomatik başlar.</p>
+
+      ${isRegistered ? `
+        <div class="text-center">
+          <button type="button" id="btn-forgot-pass" class="text-[12px] font-bold text-amber-400 hover:underline">Şifremi Unuttum</button>
+        </div>
+      ` : ''}
     </div>
   `;
   document.body.appendChild(authScreen);
-  authScreen.querySelector('#form-auth-login')?.addEventListener('submit', (e) => {
+
+  authScreen.querySelector('#form-auth-login')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = authScreen.querySelector('#auth-email-input')?.value?.trim();
-    const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
-    if (!email) return;
-    store.setUserEmail(email);
-    if (shop) store.setShopName(shop);
-    authScreen.remove();
-    showToast('Hoş geldiniz!', 'success');
+    const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
+    const pass = authScreen.querySelector('#auth-pass-input')?.value || '';
+    const errEl = authScreen.querySelector('#auth-error-msg');
+    if (!email || !pass) return;
+
+    const passHash = await hashPassword(pass);
+    if (!isRegistered) {
+      const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
+      store.setAuthCredentials(email, passHash);
+      if (shop) store.setShopName(shop);
+      authScreen.remove();
+      showToast('Hoş geldiniz!', 'success');
+    } else {
+      if (email === (store.state.userEmail || '').toLowerCase() && passHash === store.state.userPasswordHash) {
+        store.setLoggedIn(true);
+        authScreen.remove();
+        showToast('Tekrar hoş geldiniz!', 'success');
+      } else {
+        errEl.textContent = 'E-posta veya şifre hatalı!';
+        errEl.classList.remove('hidden');
+      }
+    }
+  });
+
+  authScreen.querySelector('#btn-forgot-pass')?.addEventListener('click', async () => {
+    const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
+    const errEl = authScreen.querySelector('#auth-error-msg');
+    if (!email || email !== (store.state.userEmail || '').toLowerCase()) {
+      errEl.textContent = 'Şifre sıfırlamak için kayıtlı e-posta adresinizi yazın.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    const newPass = prompt('Yeni şifrenizi girin (en az 4 karakter):');
+    if (newPass && newPass.trim().length >= 4) {
+      const newHash = await hashPassword(newPass.trim());
+      store.setAuthCredentials(email, newHash);
+      authScreen.remove();
+      showToast('Şifreniz güncellendi ve giriş yapıldı', 'success');
+    }
   });
 }
 showAuthScreenIfNeeded();

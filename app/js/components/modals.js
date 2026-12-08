@@ -1034,6 +1034,9 @@ export function openSettingsModal(showToast) {
       <button id="btn-reset-kasa" type="button" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-800 font-bold text-[13px] border border-amber-200 hover:bg-amber-100 active:scale-95 transition">
         Kasayı Sıfırla
       </button>
+      <button id="btn-app-logout" type="button" class="w-full py-2.5 rounded-xl bg-red-50 text-brand-red font-bold text-[13px] border border-red-200 hover:bg-red-100 active:scale-95 transition">
+        🚪 Çıkış Yap (${store.state.userEmail || 'Hesap'})
+      </button>
     </div>
   `);
 
@@ -1178,6 +1181,12 @@ export function openSettingsModal(showToast) {
     store.resetKasa();
     showToast('Kasa sıfırlandı', 'info');
     closeModal();
+  });
+
+  document.getElementById('btn-app-logout')?.addEventListener('click', () => {
+    store.setLoggedIn(false);
+    closeModal();
+    location.reload();
   });
 }
 

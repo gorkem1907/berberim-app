@@ -37,6 +37,8 @@ function createInitialState() {
   return {
     shopName: 'Berber Salonu',
     userEmail: '',
+    userPasswordHash: '',
+    isLoggedIn: false,
     shopLogo: '',
     notificationsEnabled: true,
     reminderLeadMinutes: 60, // 15 | 30 | 60
@@ -191,6 +193,18 @@ class Store {
 
   setUserEmail(email) {
     this.state.userEmail = (email || '').trim();
+    this.notify();
+  }
+
+  setAuthCredentials(email, passwordHash) {
+    this.state.userEmail = (email || '').trim();
+    if (passwordHash) this.state.userPasswordHash = passwordHash;
+    this.state.isLoggedIn = true;
+    this.notify();
+  }
+
+  setLoggedIn(val) {
+    this.state.isLoggedIn = Boolean(val);
     this.notify();
   }
 
