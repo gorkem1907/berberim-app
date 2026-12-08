@@ -308,6 +308,13 @@ export function showAuthScreenIfNeeded() {
       </form>
 
       ${isRegistered ? `
+        <div id="auth-forgot-box" class="hidden space-y-2.5 pt-3 border-t border-slate-700">
+          <p class="text-[12px] font-bold text-amber-400">Şifre Sıfırlama</p>
+          <div class="flex gap-2">
+            <input id="forgot-email-input" type="email" placeholder="Kayıtlı e-posta adresiniz" class="flex-1 bg-[#1E293B] border border-slate-600 rounded-xl px-3 py-2 text-[13px] font-semibold text-white" />
+            <button type="button" id="btn-send-reset-code" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-[12px] shrink-0">Kod Gönder</button>
+          </div>
+        </div>
         <div id="auth-reset-box" class="hidden space-y-2.5 pt-2 border-t border-slate-700">
           <p class="text-[11.5px] font-semibold text-emerald-400">E-postanıza 6 haneli sıfırlama kodu gönderildi.</p>
           <input id="reset-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 haneli kod" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-bold tracking-widest text-white" />
@@ -351,19 +358,25 @@ export function showAuthScreenIfNeeded() {
   let pendingResetCode = null;
   let pendingResetEmail = null;
 
-  authScreen.querySelector('#btn-forgot-pass')?.addEventListener('click', async () => {
-    const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
+  authScreen.querySelector('#btn-forgot-pass')?.addEventListener('click', () => {
+    authScreen.querySelector('#auth-error-msg')?.classList.add('hidden');
+    authScreen.querySelector('#auth-forgot-box')?.classList.toggle('hidden');
+    authScreen.querySelector('#forgot-email-input')?.focus();
+  });
+
+  authScreen.querySelector('#btn-send-reset-code')?.addEventListener('click', async () => {
+    const email = authScreen.querySelector('#forgot-email-input')?.value?.trim().toLowerCase();
     const errEl = authScreen.querySelector('#auth-error-msg');
-    const forgotBtn = authScreen.querySelector('#btn-forgot-pass');
+    const sendBtn = authScreen.querySelector('#btn-send-reset-code');
 
     if (!email || email !== (store.state.userEmail || '').toLowerCase()) {
-      errEl.textContent = 'Şifre sıfırlama kodu göndermek için kayıtlı e-posta adresinizi yazın.';
+      errEl.textContent = 'Kayıtlı e-posta adresinizle eşleşmiyor.';
       errEl.classList.remove('hidden');
       return;
     }
 
     errEl.classList.add('hidden');
-    if (forgotBtn) forgotBtn.textContent = 'Gönderiliyor...';
+    if (sendBtn) sendBtn.textContent = '...';
 
     pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
     pendingResetEmail = email;
@@ -382,14 +395,17 @@ export function showAuthScreenIfNeeded() {
           }
         })
       });
-      if (!resp.ok) throw new Error('mail_error');
+      if (!resp.ok) {
+        const errTxt = await resp.text();
+        throw new Error(errTxt || `HTTP ${resp.status}`);
+      }
+      authScreen.querySelector('#auth-forgot-box')?.classList.add('hidden');
       authScreen.querySelector('#auth-reset-box')?.classList.remove('hidden');
-      if (forgotBtn) forgotBtn.textContent = 'Kodu Tekrar Gönder';
       showToast('Sıfırlama kodu e-postanıza gönderildi', 'success');
-    } catch {
-      errEl.textContent = 'E-posta gönderilemedi. İnternet bağlantınızı kontrol edin.';
+    } catch (err) {
+      errEl.textContent = `E-posta gönderilemedi: ${err.message || 'Bağlantı hatası'}`;
       errEl.classList.remove('hidden');
-      if (forgotBtn) forgotBtn.textContent = 'Şifremi Unuttum';
+      if (sendBtn) sendBtn.textContent = 'Kod Gönder';
     }
   });
 
