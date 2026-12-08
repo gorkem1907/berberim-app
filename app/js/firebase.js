@@ -11,7 +11,8 @@ import {
   getFirestore,
   doc,
   setDoc,
-  getDoc
+  getDoc,
+  onSnapshot
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -54,10 +55,55 @@ export async function fbSaveUserState(uid, stateObj) {
     await setDoc(doc(db, 'salons', uid), {
       state: stateObj,
       updatedAt: Date.now()
-    });
+    }, { merge: true });
   } catch (e) {
     console.warn('Cloud save failed:', e);
   }
+}
+
+export async function fbClaimSession(uid, sessionId) {
+  if (!uid || !sessionId) return;
+  try {
+    await setDoc(doc(db, 'salons', uid), {
+      activeSessionId: sessionId,
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch (e) {
+    console.warn('Session claim failed:', e);
+  }
+}
+
+export function fbWatchSalonDoc(uid, callback) {
+  if (!uid) return () => {};
+  return onSnapshot(doc(db, 'salons', uid), (snap) => {
+    if (snap.exists()) callback(snap.data());
+  }, (e) => {
+    console.warn('Salon watch error:', e);
+  });
+}
+
+export async function fbRegisterSalonCode(code, ownerUid, shopName) {
+  if (!code || !ownerUid) return;
+  try {
+    await setDoc(doc(db, 'salonCodes', code.toUpperCase()), {
+      ownerUid,
+      shopName: shopName || 'BARVO Salon',
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch (e) {
+    console.warn('Salon code register failed:', e);
+  }
+}
+
+export async function fbLookupSalonCode(code) {
+  if (!code) return null;
+  try {
+    const snap = await getDoc(doc(db, 'salonCodes', code.trim().toUpperCase()));
+    if (snap.exists()) return snap.data();
+  } catch (e) {
+    console.warn('Salon code lookup failed:', e);
+  }
+  return null;
 }
 
 export async function fbLoadUserState(uid) {

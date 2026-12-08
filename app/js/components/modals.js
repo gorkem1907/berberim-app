@@ -1232,8 +1232,8 @@ export function openSettingsModal(showToast) {
       store.clearStaffSession();
     } else {
       try { await fbSignOut(); } catch {}
-      store.setLoggedIn(false);
     }
+    localStorage.removeItem('berber_app_state_v1');
     closeModal();
     location.reload();
   });

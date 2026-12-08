@@ -47,6 +47,10 @@ function createInitialState() {
     handsFreeEnabled: false,
     voiceFeedbackEnabled: true,
     kasaPin: '', // empty = no PIN, e.g. '1234' = PIN protected
+    staffMembers: [], // [{ id, name, code }]
+    staffMode: false,
+    staffName: '',
+    salonCode: '',
     subscription: {
       plan: 'trial', // 'trial' | 'free' | 'pro'
       trialStartDate: today,
@@ -94,8 +98,11 @@ class Store {
       this.save(this.state);
       this.listeners.forEach(fn => fn(this.state));
     } else if (uid) {
-      // First time on cloud: push local state up
+      // First time on cloud: start clean so previous user's localStorage never leaks
+      this.state = { ...createInitialState(), isLoggedIn: true };
+      this.save(this.state);
       fbSaveUserState(uid, this.state);
+      this.listeners.forEach(fn => fn(this.state));
     }
   }
 
@@ -157,6 +164,37 @@ class Store {
 
   setShopName(name) {
     this.state.shopName = name.trim() || 'Berber Salonu';
+    this.notify();
+  }
+
+  addStaffMember(name, code) {
+    if (!this.state.staffMembers) this.state.staffMembers = [];
+    this.state.staffMembers.push({
+      id: 'stf_' + Date.now(),
+      name: name.trim(),
+      code: code.trim()
+    });
+    this.notify();
+  }
+
+  removeStaffMember(id) {
+    this.state.staffMembers = (this.state.staffMembers || []).filter(s => s.id !== id);
+    this.notify();
+  }
+
+  setStaffSession(ownerUid, staffName) {
+    this.uid = ownerUid;
+    this.state.staffMode = true;
+    this.state.staffName = staffName;
+    this.state.isLoggedIn = true;
+    this.notify();
+  }
+
+  clearStaffSession() {
+    this.uid = null;
+    this.state.staffMode = false;
+    this.state.staffName = '';
+    this.state.isLoggedIn = false;
     this.notify();
   }
 

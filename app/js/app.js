@@ -1,5 +1,40 @@
 import { store, formatDateHeader, getTodayISO } from './store.js';
-import { fbSignIn, fbSignUp, fbResetPassword, fbOnAuthChange } from './firebase.js';
+import {
+  fbSignIn,
+  fbSignUp,
+  fbResetPassword,
+  fbOnAuthChange,
+  fbClaimSession,
+  fbWatchSalonDoc,
+  fbRegisterSalonCode,
+  fbLookupSalonCode,
+  fbSignOut,
+  fbLoadUserState
+} from './firebase.js';
+
+const SESSION_ID = (() => {
+  let id = sessionStorage.getItem('barvo_session_id');
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : 'sess_' + Math.random().toString(36).slice(2) + Date.now());
+    sessionStorage.setItem('barvo_session_id', id);
+  }
+  return id;
+})();
+
+let unsubSalonWatch = null;
+function startSalonWatch(uid) {
+  if (unsubSalonWatch) { unsubSalonWatch(); unsubSalonWatch = null; }
+  if (!uid) return;
+  unsubSalonWatch = fbWatchSalonDoc(uid, (data) => {
+    if (!store.state.staffMode && data.activeSessionId && data.activeSessionId !== SESSION_ID) {
+      if (unsubSalonWatch) { unsubSalonWatch(); unsubSalonWatch = null; }
+      fbSignOut();
+      store.uid = null;
+      store.setLoggedIn(false);
+      showToast('Başka bir cihazdan giriş yapıldığı için oturumunuz kapatıldı.', 'error');
+    }
+  });
+}
 import { startNotificationScheduler, checkUpcomingAppointments, speakTurkish, checkAppUpdate } from './notifications.js';
 import { processVoiceCommand } from './nlp.js';
 import { renderRandevuView } from './components/randevu.js';
@@ -83,13 +118,28 @@ const callbacks = {
 
 function render() {
   document.title = store.state.shopName;
-  headerShopName.textContent = store.state.shopName;
+  headerShopName.textContent = store.state.staffMode
+    ? `${store.state.shopName} • 👤 ${store.state.staffName}`
+    : store.state.shopName;
   if (headerShopLogo) {
     headerShopLogo.innerHTML = store.state.shopLogo
       ? `<img src="${store.state.shopLogo}" alt="Logo" class="w-full h-full object-cover" />`
       : DEFAULT_LOGO_SVG;
   }
   headerDate.textContent = formatDateHeader(getTodayISO(0));
+
+  const isStaff = Boolean(store.state.staffMode);
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const t = btn.dataset.tab;
+    if (isStaff && (t === 'kasa' || t === 'veresiye' || t === 'cirak')) {
+      btn.style.display = 'none';
+    } else {
+      btn.style.display = '';
+    }
+  });
+  if (isStaff && (currentTab === 'kasa' || currentTab === 'veresiye' || currentTab === 'cirak')) {
+    currentTab = 'randevu';
+  }
 
   if (currentTab === 'randevu') {
     renderRandevuView(mainContent, callbacks);
@@ -289,19 +339,24 @@ export function showAuthScreenIfNeeded() {
         <p id="auth-subtitle" class="text-[12.5px] text-amber-400 font-semibold">Hesabınıza Giriş Yapın</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-1.5 bg-[#1E293B] p-1 rounded-xl border border-slate-700">
-        <button type="button" id="tab-auth-login" class="py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition">Giriş Yap</button>
-        <button type="button" id="tab-auth-reg" class="py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition">Kayıt Ol</button>
+      <div class="grid grid-cols-3 gap-1.5 bg-[#1E293B] p-1 rounded-xl border border-slate-700">
+        <button type="button" id="tab-auth-login" class="py-2 rounded-lg text-[12px] font-bold bg-amber-500 text-slate-950 transition">Giriş Yap</button>
+        <button type="button" id="tab-auth-reg" class="py-2 rounded-lg text-[12px] font-bold text-slate-300 hover:text-white transition">Kayıt Ol</button>
+        <button type="button" id="tab-auth-staff" class="py-2 rounded-lg text-[12px] font-bold text-slate-300 hover:text-white transition">Personel</button>
       </div>
 
       <form id="form-auth-login" class="space-y-3">
-        <div>
+        <div id="auth-email-wrap">
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">E-posta Adresiniz</label>
           <input id="auth-email-input" type="email" required value="" placeholder="berber@salon.com" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
+        <div id="auth-saloncode-wrap" class="hidden">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Kodu</label>
+          <input id="auth-saloncode-input" type="text" placeholder="Örn: A1B2C3" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-bold uppercase tracking-widest text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+        </div>
         <div>
           <label id="auth-pass-label" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Şifreniz</label>
-          <input id="auth-pass-input" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+          <input id="auth-pass-input" type="password" required minlength="4" placeholder="En az 6 karakter" class="w-full bg-[#1E293B] border border-slate-600 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
         </div>
         <div id="auth-shop-wrap" class="hidden">
           <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Salon Adı (İsteğe bağlı)</label>
@@ -330,32 +385,63 @@ export function showAuthScreenIfNeeded() {
 
   const tabLogin = authScreen.querySelector('#tab-auth-login');
   const tabReg = authScreen.querySelector('#tab-auth-reg');
+  const tabStaff = authScreen.querySelector('#tab-auth-staff');
+  const emailWrap = authScreen.querySelector('#auth-email-wrap');
+  const emailInput = authScreen.querySelector('#auth-email-input');
+  const salonCodeWrap = authScreen.querySelector('#auth-saloncode-wrap');
+  const salonCodeInput = authScreen.querySelector('#auth-saloncode-input');
   const subtitle = authScreen.querySelector('#auth-subtitle');
   const passLabel = authScreen.querySelector('#auth-pass-label');
+  const passInput = authScreen.querySelector('#auth-pass-input');
   const shopWrap = authScreen.querySelector('#auth-shop-wrap');
   const submitBtn = authScreen.querySelector('#btn-auth-submit');
   const forgotTrigger = authScreen.querySelector('#auth-forgot-trigger');
   const forgotBox = authScreen.querySelector('#auth-forgot-box');
   const errEl = authScreen.querySelector('#auth-error-msg');
 
+  const activeCls = 'py-2 rounded-lg text-[12px] font-bold bg-amber-500 text-slate-950 transition';
+  const idleCls = 'py-2 rounded-lg text-[12px] font-bold text-slate-300 hover:text-white transition';
+
   const setTab = (tab) => {
     activeTab = tab;
     errEl.classList.add('hidden');
+    tabLogin.className = tab === 'login' ? activeCls : idleCls;
+    tabReg.className = tab === 'register' ? activeCls : idleCls;
+    tabStaff.className = tab === 'staff' ? activeCls : idleCls;
+
     if (tab === 'login') {
-      tabLogin.className = 'py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition';
-      tabReg.className = 'py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition';
+      emailWrap.classList.remove('hidden');
+      emailInput.required = true;
+      salonCodeWrap.classList.add('hidden');
+      salonCodeInput.required = false;
       subtitle.textContent = 'Hesabınıza Giriş Yapın';
       passLabel.textContent = 'Şifreniz';
+      passInput.placeholder = 'En az 6 karakter';
       shopWrap.classList.add('hidden');
       submitBtn.textContent = '🔓 Giriş Yap';
       forgotTrigger.classList.remove('hidden');
-    } else {
-      tabReg.className = 'py-2 rounded-lg text-[13px] font-bold bg-amber-500 text-slate-950 transition';
-      tabLogin.className = 'py-2 rounded-lg text-[13px] font-bold text-slate-300 hover:text-white transition';
+    } else if (tab === 'register') {
+      emailWrap.classList.remove('hidden');
+      emailInput.required = true;
+      salonCodeWrap.classList.add('hidden');
+      salonCodeInput.required = false;
       subtitle.textContent = '7 Günlük Ücretsiz Deneme Başlat';
       passLabel.textContent = 'Şifre Belirleyin';
+      passInput.placeholder = 'En az 6 karakter';
       shopWrap.classList.remove('hidden');
       submitBtn.textContent = "🚀 BARVO'ya Başla";
+      forgotTrigger.classList.add('hidden');
+      forgotBox.classList.add('hidden');
+    } else {
+      emailWrap.classList.add('hidden');
+      emailInput.required = false;
+      salonCodeWrap.classList.remove('hidden');
+      salonCodeInput.required = true;
+      subtitle.textContent = 'Personel Randevu Ekranı';
+      passLabel.textContent = 'Personel Şifresi / Kodu';
+      passInput.placeholder = 'Patronun verdiği kod';
+      shopWrap.classList.add('hidden');
+      submitBtn.textContent = '✂️ Personel Girişi';
       forgotTrigger.classList.add('hidden');
       forgotBox.classList.add('hidden');
     }
@@ -363,31 +449,60 @@ export function showAuthScreenIfNeeded() {
 
   tabLogin?.addEventListener('click', () => setTab('login'));
   tabReg?.addEventListener('click', () => setTab('register'));
+  tabStaff?.addEventListener('click', () => setTab('staff'));
 
   authScreen.querySelector('#form-auth-login')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = authScreen.querySelector('#auth-email-input')?.value?.trim().toLowerCase();
-    const pass = authScreen.querySelector('#auth-pass-input')?.value || '';
-    if (!email || !pass) return;
+    const email = emailInput?.value?.trim().toLowerCase();
+    const pass = passInput?.value || '';
+    const salonCode = salonCodeInput?.value?.trim().toUpperCase();
 
     errEl.classList.add('hidden');
     submitBtn.disabled = true;
     submitBtn.textContent = 'Lütfen bekleyin...';
 
     try {
+      if (activeTab === 'staff') {
+        if (!salonCode || !pass) throw new Error('Salon kodu ve personel şifresi gerekli.');
+        const codeDoc = await fbLookupSalonCode(salonCode);
+        if (!codeDoc?.ownerUid) throw new Error('Geçersiz Salon Kodu!');
+        const ownerState = await fbLoadUserState(codeDoc.ownerUid);
+        const staff = (ownerState?.staffMembers || []).find(s => s.code === pass.trim());
+        if (!staff) throw new Error('Personel şifresi hatalı!');
+        await store.loadFromCloud(codeDoc.ownerUid);
+        store.setStaffSession(codeDoc.ownerUid, staff.name);
+        startSalonWatch(codeDoc.ownerUid);
+        authScreen.remove();
+        showToast(`Hoş geldiniz, ${staff.name}!`, 'success');
+        return;
+      }
+
+      if (!email || !pass) return;
       if (activeTab === 'register') {
         const shop = authScreen.querySelector('#auth-shop-input')?.value?.trim();
         const cred = await fbSignUp(email, pass);
         store.uid = cred.user.uid;
+        store.state.staffMode = false;
+        const myCode = cred.user.uid.slice(0, 6).toUpperCase();
+        store.state.salonCode = myCode;
+        await fbRegisterSalonCode(myCode, cred.user.uid, shop || store.state.shopName);
+        await fbClaimSession(cred.user.uid, SESSION_ID);
         store.setAuthCredentials(email, 'firebase');
         if (shop) store.setShopName(shop);
+        startSalonWatch(cred.user.uid);
         authScreen.remove();
         showToast('Hoş geldiniz!', 'success');
       } else {
         const cred = await fbSignIn(email, pass);
         store.uid = cred.user.uid;
+        store.state.staffMode = false;
         await store.loadFromCloud(cred.user.uid);
+        const myCode = store.state.salonCode || cred.user.uid.slice(0, 6).toUpperCase();
+        store.state.salonCode = myCode;
+        await fbRegisterSalonCode(myCode, cred.user.uid, store.state.shopName);
+        await fbClaimSession(cred.user.uid, SESSION_ID);
         store.setAuthCredentials(email, 'firebase');
+        startSalonWatch(cred.user.uid);
         authScreen.remove();
         showToast('Tekrar hoş geldiniz!', 'success');
       }
@@ -395,7 +510,7 @@ export function showAuthScreenIfNeeded() {
       errEl.textContent = getFirebaseErrorMessage(err);
       errEl.classList.remove('hidden');
       submitBtn.disabled = false;
-      submitBtn.textContent = activeTab === 'register' ? "🚀 BARVO'ya Başla" : '🔓 Giriş Yap';
+      submitBtn.textContent = activeTab === 'register' ? "🚀 BARVO'ya Başla" : (activeTab === 'staff' ? '✂️ Personel Girişi' : '🔓 Giriş Yap');
     }
   });
 
@@ -432,12 +547,19 @@ export function showAuthScreenIfNeeded() {
 }
 
 fbOnAuthChange(async (user) => {
+  if (store.state.staffMode) return;
   if (user) {
     store.uid = user.uid;
     await store.loadFromCloud(user.uid);
+    if (!store.state.salonCode) {
+      store.state.salonCode = user.uid.slice(0, 6).toUpperCase();
+      fbRegisterSalonCode(store.state.salonCode, user.uid, store.state.shopName);
+    }
     store.setLoggedIn(true);
+    startSalonWatch(user.uid);
     document.getElementById('auth-screen')?.remove();
   } else {
+    if (unsubSalonWatch) { unsubSalonWatch(); unsubSalonWatch = null; }
     store.uid = null;
     store.setLoggedIn(false);
     showAuthScreenIfNeeded();
