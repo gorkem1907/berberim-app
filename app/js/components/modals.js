@@ -1586,9 +1586,11 @@ export function openProPaywallModal(reason = '', showToast) {
 
     <div class="mt-4 space-y-2.5">
       ${!isAlreadyPro ? `
-        <a id="btn-wa-pro-code" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (12 Aylık - 2.990 ₺) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}" target="_blank" rel="noopener" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 flex items-center justify-center gap-2 active:scale-95 transition">
-          💬 WhatsApp ile Pro Kodu Al
-        </a>
+        ${!(/; wv\)/i.test(navigator.userAgent) || new URLSearchParams(location.search).get('play') === '1') ? `
+          <a id="btn-wa-pro-code" href="https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (12 Aylık - 2.990 ₺) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}" target="_blank" rel="noopener" class="w-full bg-gradient-to-r from-[#C2410C] to-[#B45309] hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-orange-700/25 flex items-center justify-center gap-2 active:scale-95 transition">
+            💬 WhatsApp ile Pro Kodu Al
+          </a>
+        ` : ''}
         <div class="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-[11px] font-bold text-stone-500 uppercase">Cihaz Kodunuz</label>
