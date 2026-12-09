@@ -889,6 +889,39 @@ export function openAdvanceModal(staffName, showToast) {
 
 // 7. SETTINGS MODAL (Dükkân Adı + Bildirimler + Eller Serbest + Kasa PIN + Hizmetler & Fiyatlar)
 export function openSettingsModal(showToast) {
+  if (store.state.staffMode) {
+    openModalWithHtml(`
+      <div class="flex items-center justify-between py-2 mb-2">
+        <h2 class="text-[18px] font-extrabold text-slate-900">Personel Hesabı</h2>
+        <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-stone-200/70 text-stone-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="bg-[#1E293B] text-white rounded-2xl p-4 mb-4">
+        <p class="text-[11px] font-bold tracking-[0.1em] text-amber-400 uppercase">✂️ PERSONEL MODU</p>
+        <p class="text-[16px] font-extrabold mt-1">👤 ${store.state.staffName || 'Personel'}</p>
+        <p class="text-[12px] text-slate-300 mt-0.5">${store.state.shopName || 'BARVO Salon'} • Sadece Randevu Yetkisi</p>
+      </div>
+      <div class="space-y-2">
+        <button id="btn-check-update" type="button" class="w-full py-2.5 rounded-xl bg-stone-100 text-slate-800 font-bold text-[13px] border border-stone-200 hover:bg-stone-200 active:scale-95 transition">
+          🔄 Güncellemeleri Kontrol Et (v${APP_VERSION})
+        </button>
+        <button id="btn-app-logout" type="button" class="w-full py-2.5 rounded-xl bg-red-50 text-brand-red font-bold text-[13px] border border-red-200 hover:bg-red-100 active:scale-95 transition">
+          🚪 Çıkış Yap (Personel: ${store.state.staffName})
+        </button>
+      </div>
+    `);
+    document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+    document.getElementById('btn-check-update')?.addEventListener('click', () => {
+      checkAppUpdate(showToast);
+    });
+    document.getElementById('btn-app-logout')?.addEventListener('click', () => {
+      store.clearStaffSession();
+      localStorage.removeItem('berber_app_state_v1');
+      closeModal();
+      location.reload();
+    });
+    return;
+  }
+
   const services = store.state.services || [];
   const notifEnabled = store.state.notificationsEnabled !== false;
   const leadMins = Number(store.state.reminderLeadMinutes) || 60;
