@@ -1502,6 +1502,10 @@ export function openProPaywallModal(reason = '', showToast) {
   const isAlreadyPro = store.state.subscription?.plan === 'pro';
   const deviceCode = getDeviceCode();
   let selectedBilling = '12m';
+  let extraStaffCount = 0;
+  const basePrices = { '1m': 399, '3m': 990, '6m': 1790, '12m': 2990 };
+  const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
+  const fmtPrice = (n) => `${n.toLocaleString('tr-TR')} ₺`;
 
   openModalWithHtml(`
     <div class="bg-[#1E293B] text-white -mx-4 -mt-1 px-5 pt-4 pb-5 rounded-b-3xl shadow-lg relative">
@@ -1532,28 +1536,40 @@ export function openProPaywallModal(reason = '', showToast) {
       `).join('')}
     </div>
 
-    <div class="grid grid-cols-2 gap-2.5 mt-4">
+    <div class="bg-white border border-stone-200 rounded-2xl p-3 mt-4 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-[12.5px] font-extrabold text-slate-900">✂️ Personel Ekle (+100 ₺ / ay)</p>
+        <p class="text-[11px] text-stone-500">Personel sadece randevuları görür</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-staff-minus" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 font-extrabold text-slate-800">-</button>
+        <span id="paywall-staff-count" class="w-6 text-center text-[14px] font-extrabold text-slate-900">0</span>
+        <button type="button" id="btn-staff-plus" class="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 font-extrabold text-slate-950">+</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 mt-3">
       <button type="button" data-billing="1m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 transition">
         <p class="text-[11px] font-bold text-stone-400 uppercase">1 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">399 ₺</p>
+        <p id="price-1m" class="text-[18px] font-extrabold text-slate-900 mt-0.5">399 ₺</p>
         <p class="text-[10.5px] font-medium text-stone-500">Başlangıç paketi</p>
       </button>
       <button type="button" data-billing="3m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
         <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%17 AVANTAJ</span>
         <p class="text-[11px] font-bold text-stone-500 uppercase">3 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">990 ₺</p>
+        <p id="price-3m" class="text-[18px] font-extrabold text-slate-900 mt-0.5">990 ₺</p>
         <p class="text-[10.5px] font-medium text-stone-500">Aylık 330 ₺</p>
       </button>
       <button type="button" data-billing="6m" class="billing-plan-btn text-left bg-white border-2 border-stone-200 rounded-2xl p-3 relative transition">
         <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-stone-200 text-slate-800 text-[9.5px] font-extrabold">%25 AVANTAJ</span>
         <p class="text-[11px] font-bold text-stone-500 uppercase">6 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">1.790 ₺</p>
+        <p id="price-6m" class="text-[18px] font-extrabold text-slate-900 mt-0.5">1.790 ₺</p>
         <p class="text-[10.5px] font-medium text-stone-500">Aylık 298 ₺</p>
       </button>
       <button type="button" data-billing="12m" class="billing-plan-btn text-left bg-amber-50/70 border-2 border-amber-500 rounded-2xl p-3 relative transition">
         <span class="absolute -top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9.5px] font-extrabold">%38 AVANTAJ</span>
         <p class="text-[11px] font-bold text-amber-800 uppercase">12 AYLIK</p>
-        <p class="text-[18px] font-extrabold text-slate-900 mt-0.5">2.990 ₺</p>
+        <p id="price-12m" class="text-[18px] font-extrabold text-slate-900 mt-0.5">2.990 ₺</p>
         <p class="text-[10.5px] font-medium text-amber-800">Aylık 249 ₺</p>
       </button>
     </div>
@@ -1595,12 +1611,30 @@ export function openProPaywallModal(reason = '', showToast) {
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
 
-  const planLabels = {
-    '1m': '1 Aylık - 399 ₺',
-    '3m': '3 Aylık - 990 ₺',
-    '6m': '6 Aylık - 1.790 ₺',
-    '12m': '12 Aylık - 2.990 ₺'
+  const planNames = { '1m': '1 Aylık', '3m': '3 Aylık', '6m': '6 Aylık', '12m': '12 Aylık' };
+
+  const refreshPaywallPrices = () => {
+    const countEl = document.getElementById('paywall-staff-count');
+    if (countEl) countEl.textContent = String(extraStaffCount);
+    ['1m', '3m', '6m', '12m'].forEach(k => {
+      const total = basePrices[k] + (extraStaffCount * 100 * monthsMap[k]);
+      const el = document.getElementById(`price-${k}`);
+      if (el) el.textContent = fmtPrice(total);
+    });
+    const waBtn = document.getElementById('btn-wa-pro-code');
+    if (waBtn) {
+      const total = basePrices[selectedBilling] + (extraStaffCount * 100 * monthsMap[selectedBilling]);
+      const staffNote = extraStaffCount > 0 ? ` + ${extraStaffCount} Personel` : '';
+      waBtn.href = `https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (${planNames[selectedBilling]}${staffNote} - ${fmtPrice(total)}) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}`;
+    }
   };
+
+  document.getElementById('btn-staff-minus')?.addEventListener('click', () => {
+    if (extraStaffCount > 0) { extraStaffCount--; refreshPaywallPrices(); }
+  });
+  document.getElementById('btn-staff-plus')?.addEventListener('click', () => {
+    if (extraStaffCount < 10) { extraStaffCount++; refreshPaywallPrices(); }
+  });
 
   document.querySelectorAll('.billing-plan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1612,10 +1646,7 @@ export function openProPaywallModal(reason = '', showToast) {
         b.classList.toggle('border-stone-200', !active);
         b.classList.toggle('bg-white', !active);
       });
-      const waBtn = document.getElementById('btn-wa-pro-code');
-      if (waBtn) {
-        waBtn.href = `https://wa.me/905447436835?text=${encodeURIComponent(`Merhaba, BARVO Pro (${planLabels[selectedBilling] || '12 Aylık'}) aktivasyon kodu almak istiyorum. Cihaz Kodum: ${deviceCode}`)}`;
-      }
+      refreshPaywallPrices();
     });
   });
 
