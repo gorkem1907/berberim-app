@@ -501,6 +501,19 @@ export function showAuthScreenIfNeeded() {
         await fbClaimSession(cred.user.uid, SESSION_ID);
         store.setAuthCredentials(email, 'firebase');
         if (shop) store.setShopName(shop);
+        fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: 'service_fykz84o',
+            template_id: 'template_0p3r1zn',
+            user_id: 'UqfXl9CgkkIRcfb4W',
+            template_params: {
+              to_email: email,
+              reset_code: `BARVO'ya Hoş Geldiniz! (${shop || 'Berber Salonu'}) 7 günlük ücretsiz Pro denemeniz başladı.`
+            }
+          })
+        }).catch(() => {});
         startSalonWatch(cred.user.uid);
         authScreen.remove();
         showToast('Hoş geldiniz!', 'success');
