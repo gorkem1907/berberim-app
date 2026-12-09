@@ -1219,6 +1219,10 @@ export function openSettingsModal(showToast) {
       showToast('Personel adı ve kodu girin', 'error');
       return;
     }
+    if ((store.state.staffMembers || []).some(s => s.code === code)) {
+      showToast('Bu kod başka bir personelde kullanılıyor, farklı bir kod girin!', 'error');
+      return;
+    }
     store.addStaffMember(name, code);
     showToast(`${name} eklendi!`, 'success');
     openSettingsModal(showToast);
@@ -1536,15 +1540,21 @@ export function openProPaywallModal(reason = '', showToast) {
       `).join('')}
     </div>
 
-    <div class="bg-white border border-stone-200 rounded-2xl p-3 mt-4 flex items-center justify-between gap-3">
-      <div>
-        <p class="text-[12.5px] font-extrabold text-slate-900">✂️ Personel Ekle (+100 ₺ / ay)</p>
-        <p class="text-[11px] text-stone-500">Personel sadece randevuları görür</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" id="btn-staff-minus" class="w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 font-extrabold text-slate-800">-</button>
-        <span id="paywall-staff-count" class="w-6 text-center text-[14px] font-extrabold text-slate-900">0</span>
-        <button type="button" id="btn-staff-plus" class="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-600 font-extrabold text-slate-950">+</button>
+    <div class="mt-4">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500 mb-1.5">1. Paket Tipini Seçin</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-staff="0" class="staff-tier-btn py-2.5 px-2 rounded-xl border-2 border-amber-500 bg-amber-50/70 text-center transition">
+          <p class="text-[12px] font-extrabold text-slate-900">Patron</p>
+          <p class="text-[10px] font-semibold text-stone-500">Tek hesap</p>
+        </button>
+        <button type="button" data-staff="1" class="staff-tier-btn py-2.5 px-2 rounded-xl border-2 border-stone-200 bg-white text-center transition">
+          <p class="text-[12px] font-extrabold text-slate-900">+1 Personel</p>
+          <p class="text-[10px] font-semibold text-amber-700">+100 ₺ / ay</p>
+        </button>
+        <button type="button" data-staff="2" class="staff-tier-btn py-2.5 px-2 rounded-xl border-2 border-stone-200 bg-white text-center transition">
+          <p class="text-[12px] font-extrabold text-slate-900">+2 Personel</p>
+          <p class="text-[10px] font-semibold text-amber-700">+200 ₺ / ay</p>
+        </button>
       </div>
     </div>
 
@@ -1629,11 +1639,18 @@ export function openProPaywallModal(reason = '', showToast) {
     }
   };
 
-  document.getElementById('btn-staff-minus')?.addEventListener('click', () => {
-    if (extraStaffCount > 0) { extraStaffCount--; refreshPaywallPrices(); }
-  });
-  document.getElementById('btn-staff-plus')?.addEventListener('click', () => {
-    if (extraStaffCount < 10) { extraStaffCount++; refreshPaywallPrices(); }
+  document.querySelectorAll('.staff-tier-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      extraStaffCount = Number(btn.dataset.staff) || 0;
+      document.querySelectorAll('.staff-tier-btn').forEach(b => {
+        const active = Number(b.dataset.staff) === extraStaffCount;
+        b.classList.toggle('border-amber-500', active);
+        b.classList.toggle('bg-amber-50/70', active);
+        b.classList.toggle('border-stone-200', !active);
+        b.classList.toggle('bg-white', !active);
+      });
+      refreshPaywallPrices();
+    });
   });
 
   document.querySelectorAll('.billing-plan-btn').forEach(btn => {
