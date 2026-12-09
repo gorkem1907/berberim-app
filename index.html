@@ -377,16 +377,16 @@
     /* Pricing */
     .pricing-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 24px;
-      max-width: 780px;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      max-width: 1060px;
       margin: 0 auto;
     }
     .price-card {
       background: var(--surface);
       border: 1px solid var(--border-soft);
       border-radius: 20px;
-      padding: 32px;
+      padding: 28px 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -397,16 +397,16 @@
     }
     .price-amount {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 2.6rem;
+      font-size: 2.4rem;
       font-weight: 700;
       color: var(--gold-light);
-      margin: 12px 0;
+      margin: 10px 0;
     }
-    .price-list { list-style: none; margin: 18px 0 24px; }
+    .price-list { list-style: none; margin: 16px 0 22px; }
     .price-list li {
-      padding: 6px 0;
+      padding: 5px 0;
       color: var(--muted);
-      font-size: 0.94rem;
+      font-size: 0.9rem;
     }
     .price-list li::before {
       content: "✓ ";
@@ -659,37 +659,98 @@
       <div class="section-head">
         <span class="section-idx">04 — Planlar</span>
         <h2>Şeffaf Fiyatlandırma</h2>
-        <p>Ücretsiz başlayın, dükkânınız büyüdükçe Pro'ya geçin. 7 gün ücretsiz Pro denemesi.</p>
+        <p>7 gün ücretsiz Pro denemesiyle başlayın. Rakiplerden 4 kata kadar daha uygun lansman fiyatları.</p>
+      </div>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:24px;">
+        <button type="button" class="btn btn-primary web-staff-btn" data-staff="0" style="padding:10px 18px; font-size:0.9rem;">Patron (Tek Hesap)</button>
+        <button type="button" class="btn btn-glass web-staff-btn" data-staff="1" style="padding:10px 18px; font-size:0.9rem;">+1 Personel (+100 ₺/ay)</button>
+        <button type="button" class="btn btn-glass web-staff-btn" data-staff="2" style="padding:10px 18px; font-size:0.9rem;">+2 Personel (+200 ₺/ay)</button>
       </div>
       <div class="pricing-grid">
         <div class="price-card">
           <div>
-            <h3>Ücretsiz</h3>
-            <div class="price-amount">0 ₺</div>
-            <ul class="price-list">
-              <li>30 müşteriye kadar kayıt</li>
-              <li>Günde 10 sesli komut</li>
-              <li>Kasa, veresiye ve not defteri</li>
-              <li>WhatsApp hatırlatma</li>
-            </ul>
-          </div>
-          <a class="btn btn-glass" href="BARVO.apk" download style="justify-content: center;">Ücretsiz İndir</a>
-        </div>
-        <div class="price-card pro">
-          <div>
-            <h3>BARVO Pro</h3>
-            <div class="price-amount">99 ₺ <span style="font-size: 1rem; color: var(--muted); font-family: Inter;">/ ay</span></div>
-            <p style="color: var(--gold-light); font-size: 0.88rem;">Yıllık 999 ₺ • 7 gün ücretsiz deneme</p>
+            <h3>1 Aylık Pro</h3>
+            <div class="price-amount" id="web-price-1m">399 ₺</div>
+            <p style="color: var(--muted); font-size: 0.85rem;">Başlangıç paketi</p>
             <ul class="price-list">
               <li>Sınırsız müşteri ve randevu</li>
               <li>Sınırsız sesli komut</li>
-              <li>Çırak &amp; ekip takibi</li>
+              <li>WhatsApp hatırlatma</li>
+              <li>Kasa, veresiye ve çırak</li>
+            </ul>
+          </div>
+          <a id="web-wa-1m" class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card">
+          <div>
+            <h3>3 Aylık Pro</h3>
+            <div class="price-amount" id="web-price-3m">990 ₺</div>
+            <p id="web-sub-3m" style="color: var(--gold-light); font-size: 0.85rem;">Aylık 330 ₺ • %17 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler açık</li>
+              <li>Sınırsız sesli asistan</li>
+              <li>Eller serbest "Usta" modu</li>
               <li>Öncelikli WhatsApp desteği</li>
             </ul>
           </div>
-          <a class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro'yu Dene</a>
+          <a id="web-wa-3m" class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card">
+          <div>
+            <h3>6 Aylık Pro</h3>
+            <div class="price-amount" id="web-price-6m">1.790 ₺</div>
+            <p id="web-sub-6m" style="color: var(--gold-light); font-size: 0.85rem;">Aylık 298 ₺ • %25 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler açık</li>
+              <li>Sınırsız sesli asistan</li>
+              <li>Eller serbest "Usta" modu</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a id="web-wa-6m" class="btn btn-glass" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">Pro Kodu Al</a>
+        </div>
+        <div class="price-card pro">
+          <div>
+            <h3>12 Aylık Pro</h3>
+            <div class="price-amount" id="web-price-12m">2.990 ₺</div>
+            <p id="web-sub-12m" style="color: var(--gold-light); font-size: 0.88rem;">Aylık 249 ₺ • %38 avantaj</p>
+            <ul class="price-list">
+              <li>Tüm Pro özellikler sınırsız</li>
+              <li>7 gün ücretsiz deneme</li>
+              <li>Cihaza özel lisans anahtarı</li>
+              <li>Öncelikli WhatsApp desteği</li>
+            </ul>
+          </div>
+          <a id="web-wa-12m" class="btn btn-primary" href="https://wa.me/905447436835" target="_blank" rel="noopener" style="justify-content: center;">En Avantajlı Paket</a>
         </div>
       </div>
+      <script>
+        (function() {
+          const base = { '1m': 399, '3m': 990, '6m': 1790, '12m': 2990 };
+          const months = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
+          const names = { '1m': '1 Aylık', '3m': '3 Aylık', '6m': '6 Aylık', '12m': '12 Aylık' };
+          const btns = document.querySelectorAll('.web-staff-btn');
+          btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+              const staff = Number(btn.dataset.staff) || 0;
+              btns.forEach(b => {
+                const active = Number(b.dataset.staff) === staff;
+                b.className = active ? 'btn btn-primary web-staff-btn' : 'btn btn-glass web-staff-btn';
+              });
+              ['1m', '3m', '6m', '12m'].forEach(k => {
+                const total = base[k] + staff * 100 * months[k];
+                const el = document.getElementById('web-price-' + k);
+                if (el) el.textContent = total.toLocaleString('tr-TR') + ' ₺';
+                const wa = document.getElementById('web-wa-' + k);
+                if (wa) {
+                  const sTxt = staff > 0 ? ' + ' + staff + ' Personel' : '';
+                  wa.href = 'https://wa.me/905447436835?text=' + encodeURIComponent('Merhaba, BARVO Pro (' + names[k] + sTxt + ' - ' + total.toLocaleString('tr-TR') + ' ₺) almak istiyorum.');
+                }
+              });
+            });
+          });
+        })();
+      </script>
     </section>
 
     <section id="sss">
