@@ -1036,13 +1036,13 @@ export function openSettingsModal(showToast) {
         </div>
         <div class="flex gap-1.5">
           <input id="staff-name-input" type="text" placeholder="Personel Adı" class="flex-1 min-w-0 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold" />
-          <input id="staff-code-input" type="text" placeholder="Şifre/Kod" class="w-24 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold" />
+          <input id="staff-code-input" type="text" placeholder="Şifre ata" class="w-24 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold" />
           <button id="btn-add-staff" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold text-[12px] shrink-0">Ekle</button>
         </div>
         <div class="space-y-1.5">
           ${(store.state.staffMembers || []).map(s => `
             <div class="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 text-[12.5px]">
-              <span class="font-bold text-slate-800">👤 ${s.name} <span class="text-slate-400 font-normal">(Kod: ${s.code})</span></span>
+              <span class="font-bold text-slate-800">👤 ${s.name} <span class="text-slate-400 font-normal">(Şifre: ${s.code})</span></span>
               <button type="button" class="btn-remove-staff text-red-600 font-bold text-[11px]" data-id="${s.id}">Sil</button>
             </div>
           `).join('')}
@@ -1213,10 +1213,21 @@ export function openSettingsModal(showToast) {
       showToast('Personel Yönetimi sadece Pro üyelere özeldir!', 'error');
       return;
     }
+    const maxStaff = store.state.subscription?.plan === 'pro'
+      ? (store.state.subscription?.maxStaff ?? 2)
+      : 2;
+    if (maxStaff === 0) {
+      showToast('Paketiniz sadece Patron hesabıdır (+1/+2 Personel paketi gerekir).', 'error');
+      return;
+    }
+    if ((store.state.staffMembers || []).length >= maxStaff) {
+      showToast(`Paketinizdeki maksimum personel (${maxStaff}) sınırına ulaştınız!`, 'error');
+      return;
+    }
     const name = document.getElementById('staff-name-input')?.value?.trim();
     const code = document.getElementById('staff-code-input')?.value?.trim();
     if (!name || !code) {
-      showToast('Personel adı ve kodu girin', 'error');
+      showToast('Personel adı ve şifre girin', 'error');
       return;
     }
     if ((store.state.staffMembers || []).some(s => s.code === code)) {
@@ -1677,6 +1688,7 @@ export function openProPaywallModal(reason = '', showToast) {
       return;
     }
     const daysMap = { '1m': 30, '3m': 90, '6m': 180, '12m': 365 };
+    store.state.subscription.maxStaff = extraStaffCount;
     store.setPlan('pro', daysMap[selectedBilling] || 365);
     showToast('👑 BARVO Pro aktif edildi!', 'success');
     closeModal();
