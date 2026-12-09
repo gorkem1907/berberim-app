@@ -1484,6 +1484,9 @@ export function openCustomerEditModal(customerName, showToast) {
 
 // 10. ELITE BARVO PRO PAYWALL MODAL
 function getDeviceCode() {
+  if (store.uid) {
+    return store.uid.slice(0, 4).toUpperCase();
+  }
   const key = 'barvo_device_code_v1';
   let code = '';
   try { code = localStorage.getItem(key) || ''; } catch {}
