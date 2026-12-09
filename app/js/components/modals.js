@@ -1517,7 +1517,7 @@ function computeProSignature(deviceCode) {
 
 export function openProPaywallModal(reason = '', showToast) {
   const daysLeft = store.getTrialDaysLeft();
-  const isAlreadyPro = store.state.subscription?.plan === 'pro';
+  const isAlreadyPro = store.state.subscription?.plan === 'pro' && store.getProDaysLeft() > 0;
   const deviceCode = getDeviceCode();
   let selectedBilling = '12m';
   let extraStaffCount = 0;
