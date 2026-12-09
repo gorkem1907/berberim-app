@@ -506,7 +506,7 @@ export function showAuthScreenIfNeeded() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             service_id: 'service_fykz84o',
-            template_id: 'template_0p3r1zn',
+            template_id: 'template_7bmk9ff',
             user_id: 'UqfXl9CgkkIRcfb4W',
             template_params: {
               to_email: email,
