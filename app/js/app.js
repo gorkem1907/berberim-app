@@ -506,8 +506,9 @@ export function showAuthScreenIfNeeded() {
       } else {
         const cred = await fbSignIn(email, pass);
         store.uid = cred.user.uid;
-        store.state.staffMode = false;
         await store.loadFromCloud(cred.user.uid);
+        store.state.staffMode = false;
+        store.state.staffName = '';
         const myCode = store.state.salonCode || cred.user.uid.slice(0, 6).toUpperCase();
         store.state.salonCode = myCode;
         await fbRegisterSalonCode(myCode, cred.user.uid, store.state.shopName);
@@ -562,6 +563,8 @@ fbOnAuthChange(async (user) => {
   if (user) {
     store.uid = user.uid;
     await store.loadFromCloud(user.uid);
+    store.state.staffMode = false;
+    store.state.staffName = '';
     if (!store.state.salonCode) {
       store.state.salonCode = user.uid.slice(0, 6).toUpperCase();
       fbRegisterSalonCode(store.state.salonCode, user.uid, store.state.shopName);
