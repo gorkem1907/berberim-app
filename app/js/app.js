@@ -467,6 +467,17 @@ export function showAuthScreenIfNeeded() {
         const codeDoc = await fbLookupSalonCode(salonCode);
         if (!codeDoc?.ownerUid) throw new Error('Geçersiz Salon Kodu!');
         const ownerState = await fbLoadUserState(codeDoc.ownerUid);
+        const sub = ownerState?.subscription || {};
+        const today = getTodayISO(0);
+        let ownerHasPro = false;
+        if (sub.plan === 'pro') {
+          ownerHasPro = !sub.proExpiresAt || sub.proExpiresAt >= today;
+        } else if (sub.plan === 'trial' && sub.trialStartDate) {
+          const start = new Date(sub.trialStartDate);
+          const diff = Math.floor((new Date(today) - start) / 86400000);
+          ownerHasPro = diff < (sub.trialDays || 7);
+        }
+        if (!ownerHasPro) throw new Error('Salonun Pro üyeliği sona ermiş. Lütfen salon sahibine başvurun.');
         const staff = (ownerState?.staffMembers || []).find(s => s.code === pass.trim());
         if (!staff) throw new Error('Personel şifresi hatalı!');
         await store.loadFromCloud(codeDoc.ownerUid);
