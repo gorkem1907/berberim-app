@@ -555,6 +555,7 @@ fbOnAuthChange(async (user) => {
       store.state.salonCode = user.uid.slice(0, 6).toUpperCase();
       fbRegisterSalonCode(store.state.salonCode, user.uid, store.state.shopName);
     }
+    await fbClaimSession(user.uid, SESSION_ID);
     store.setLoggedIn(true);
     startSalonWatch(user.uid);
     document.getElementById('auth-screen')?.remove();
