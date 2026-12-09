@@ -480,6 +480,7 @@ export function showAuthScreenIfNeeded() {
         if (!ownerHasPro) throw new Error('Salonun Pro üyeliği sona ermiş. Lütfen salon sahibine başvurun.');
         const staff = (ownerState?.staffMembers || []).find(s => s.code === pass.trim());
         if (!staff) throw new Error('Personel şifresi hatalı!');
+        try { await fbSignOut(); } catch {}
         await store.loadFromCloud(codeDoc.ownerUid);
         store.setStaffSession(codeDoc.ownerUid, staff.name);
         startSalonWatch(codeDoc.ownerUid);
