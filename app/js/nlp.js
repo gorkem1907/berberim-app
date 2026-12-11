@@ -319,15 +319,30 @@ export function processVoiceCommand(rawText) {
     }
   }
 
-  // 8. Action: Randevu Ekle ("Yarın saat üçte Ahmet saç sakal" / "Yarın saat 8'e Şafak randevu")
-  const isTomorrow = /yarın/i.test(lower);
-  const dateISO = isTomorrow ? getTodayISO(1) : getTodayISO(0);
+  // 8. Action: Randevu Ekle ("Yarın saat üçte Ahmet saç sakal" / "Salı günü saat 18:00 Ahmet can")
+  const weekdayMap = { pazar: 0, pazartesi: 1, salı: 2, çarşamba: 3, perşembe: 4, cuma: 5, cumartesi: 6 };
+  let dayOffset = 0;
+  let dayLabel = 'Bugün';
+  if (/yarın/i.test(lower)) {
+    dayOffset = 1;
+    dayLabel = 'Yarın';
+  } else {
+    for (const [wName, wIdx] of Object.entries(weekdayMap)) {
+      if (new RegExp(`(?:^|\\s)${wName}(?:\\s|$)`, 'i').test(lower)) {
+        const todayIdx = new Date().getDay();
+        dayOffset = (wIdx - todayIdx + 7) % 7;
+        dayLabel = wName.charAt(0).toLocaleUpperCase('tr-TR') + wName.slice(1);
+        break;
+      }
+    }
+  }
+  const dateISO = getTodayISO(dayOffset);
   const time = extractTime(lower);
   const serviceObj = detectService(lower);
 
   // Extract customer name by removing known keywords (avoid \b for Turkish Unicode chars)
   const cleaned = text
-    .replace(/(?:^|\s)(yarın|bugün|saat|randevu(?:su)?|oluştur|yaz|ekle|al|için|saç|sakal|cilt|bakımı|çocuk|tıraşı|kesimi|buçuk)(?=\s|$)/gi, ' ')
+    .replace(/(?:^|\s)(yarın|bugün|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar|günü|saat|randevu(?:su)?|oluştur|yaz|ekle|al|için|saç|sakal|cilt|bakımı|çocuk|tıraşı|kesimi|kesim|buçuk)(?=\s|$)/gi, ' ')
     .replace(/(?:^|\s)\d{1,2}(?:[:.]\d{2})?(?:['’]?(?:e|a|te|ta|de|da))?(?=\s|$)/gi, ' ')
     .replace(/(?:^|\s)(bir|iki|üç|üçte|üçe|dört|dörtte|dörde|beş|beşte|beşe|altı|altıda|altıya|yedi|yedide|yediye|sekiz|sekizde|sekize|dokuz|dokuzda|on|onda|ona)(?=\s|$)/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -381,7 +396,7 @@ export function processVoiceCommand(rawText) {
     ok: true,
     type: 'action',
     title: 'Randevu Oluşturuldu',
-    message: `${isTomorrow ? 'Yarın' : 'Bugün'} saat ${time} — ${customerName} randevu oluşturuldu.`,
+    message: `${dayLabel} saat ${time} — ${customerName} randevu oluşturuldu.`,
     navigateTo: 'randevu'
   };
 }
