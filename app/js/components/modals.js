@@ -996,6 +996,11 @@ export function openSettingsModal(showToast) {
             <option value="15" ${leadMins === 15 ? 'selected' : ''}>15 dakika önce</option>
             <option value="30" ${leadMins === 30 ? 'selected' : ''}>30 dakika önce</option>
             <option value="60" ${leadMins === 60 ? 'selected' : ''}>1 saat önce</option>
+            <option value="120" ${leadMins === 120 ? 'selected' : ''}>2 saat önce</option>
+            <option value="180" ${leadMins === 180 ? 'selected' : ''}>3 saat önce</option>
+            <option value="240" ${leadMins === 240 ? 'selected' : ''}>4 saat önce</option>
+            <option value="300" ${leadMins === 300 ? 'selected' : ''}>5 saat önce</option>
+            <option value="360" ${leadMins === 360 ? 'selected' : ''}>6 saat önce</option>
           </select>
         </div>
         <div>
@@ -1179,7 +1184,7 @@ export function openSettingsModal(showToast) {
 
   document.getElementById('btn-test-notif')?.addEventListener('click', () => {
     const mins = Number(store.state.reminderLeadMinutes) || 60;
-    const label = mins >= 60 ? '1 saat' : `${mins} dk`;
+    const label = mins >= 60 ? `${Math.round(mins / 60)} saat` : `${mins} dk`;
     const sampleAppt = store.state.appointments[0] || { id: 'test', customerName: 'Ahmet Yılmaz', time: '15:30', service: 'Saç + Sakal' };
     showReminderPromptBanner({ appt: sampleAppt, leadLabel: label, showToast });
   });

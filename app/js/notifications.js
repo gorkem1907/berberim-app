@@ -151,7 +151,7 @@ export function syncAndroidAlarms() {
 
   const enabled = store.state.notificationsEnabled !== false;
   const leadMins = Number(store.state.reminderLeadMinutes) || 60;
-  const leadLabel = leadMins >= 60 ? '1 saat' : `${leadMins} dk`;
+  const leadLabel = leadMins >= 60 ? `${Math.round(leadMins / 60)} saat` : `${leadMins} dk`;
   const nowMs = Date.now();
 
   for (const appt of (store.state.appointments || [])) {
@@ -199,7 +199,7 @@ export function checkUpcomingAppointments(showToast) {
   if (store.state.notificationsEnabled === false) return;
 
   const leadMins = Number(store.state.reminderLeadMinutes) || 60;
-  const leadLabel = leadMins >= 60 ? '1 saat' : `${leadMins} dk`;
+  const leadLabel = leadMins >= 60 ? `${Math.round(leadMins / 60)} saat` : `${leadMins} dk`;
   const today = getTodayISO(0);
   const now = new Date();
   const notified = getNotifiedSet();
