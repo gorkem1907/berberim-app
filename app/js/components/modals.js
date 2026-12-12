@@ -454,7 +454,7 @@ export function openAppointmentDetailModal(apptId, showToast) {
       <div class="px-4 py-2.5 flex items-center justify-between gap-2">
         <span class="text-[13.5px] font-medium text-stone-500 shrink-0">Personel</span>
         <select id="detail-staff-select" class="bg-[#F7F6F3] border border-stone-200 rounded-lg px-2.5 py-1 text-[13px] font-bold text-slate-900 focus:outline-none focus:border-brand-navy">
-          ${Array.from(new Set(['Usta', 'Çırak', ...(store.state.staffMembers || []).map(s => s.name), appt.staff].filter(Boolean))).map(st => `
+          ${Array.from(new Set(['Usta', 'Kalfa', 'Çırak', ...(store.state.staffMembers || []).map(s => s.name), appt.staff].filter(Boolean))).map(st => `
             <option value="${st}" ${appt.staff === st ? 'selected' : ''}>${st}</option>
           `).join('')}
         </select>
