@@ -207,12 +207,6 @@ export function openVoiceModal(onSuccessNavigate, showToast) {
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
-
 
 
 
@@ -451,14 +445,6 @@ export function openAppointmentDetailModal(apptId, showToast) {
           <button id="btn-save-price" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11.5px] font-bold active:scale-95 transition">Güncelle</button>
         </div>
       </div>
-      <div class="px-4 py-2.5 flex items-center justify-between gap-2">
-        <span class="text-[13.5px] font-medium text-stone-500 shrink-0">Personel</span>
-        <select id="detail-staff-select" class="bg-[#F7F6F3] border border-stone-200 rounded-lg px-2.5 py-1 text-[13px] font-bold text-slate-900 focus:outline-none focus:border-brand-navy">
-          ${Array.from(new Set(['Usta', 'Kalfa', 'Çırak', ...(store.state.staffMembers || []).map(s => s.name), appt.staff].filter(Boolean))).map(st => `
-            <option value="${st}" ${appt.staff === st ? 'selected' : ''}>${st}</option>
-          `).join('')}
-        </select>
-      </div>
       <div class="px-4 py-3 flex items-center justify-between">
         <span class="text-[13.5px] font-medium text-stone-500">Nasıl</span>
         <span class="text-[14px] font-bold text-slate-900">${paymentLabel}</span>
@@ -483,12 +469,6 @@ export function openAppointmentDetailModal(apptId, showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
-
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
 
 
 
@@ -609,12 +589,6 @@ export function openAddAppointmentModal(showToast) {
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
-
 
 
 
@@ -648,6 +622,13 @@ export function openAddAppointmentModal(showToast) {
   document.getElementById('form-new-appt')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    const apptTime = fd.get('time');
+    const apptStaff = fd.get('staff');
+    const conflict = store.findAppointmentConflict(selectedDate, apptTime, apptStaff);
+    if (conflict) {
+      const ok = window.confirm(`⚠️ Saat ${apptTime}'te zaten ${conflict.customerName} randevusu var. Yine de eklensin mi?`);
+      if (!ok) return;
+    }
     store.addAppointment({
       date: selectedDate,
       time: fd.get('time'),
@@ -711,12 +692,6 @@ export function openTransactionModal(type, showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
-
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
 
 
 
@@ -859,12 +834,6 @@ export function openVeresiyeModal(showToast) {
   `);
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
-
 
 
 
@@ -912,12 +881,6 @@ export function openAdvanceModal(staffName, showToast) {
   `);
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
-
 
 
 
@@ -954,12 +917,6 @@ export function openSettingsModal(showToast) {
       </div>
     `);
     document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
-
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
     document.getElementById('btn-check-update')?.addEventListener('click', () => {
       checkAppUpdate(showToast);
     });
@@ -1154,12 +1111,6 @@ export function openSettingsModal(showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
-
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
 
 
   document.getElementById('settings-pro-card')?.addEventListener('click', () => {
@@ -1462,12 +1413,6 @@ export function openCustomerEditModal(customerName, showToast) {
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
 
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
-
   const custNameInput = document.getElementById('cust-edit-name');
   const custPhoneInput = document.getElementById('cust-edit-phone');
   const custSuggestBox = document.getElementById('cust-phonebook-suggestions');
@@ -1735,12 +1680,6 @@ export function openProPaywallModal(reason = '', showToast) {
   `);
 
   document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
-
-  document.getElementById('detail-staff-select')?.addEventListener('change', (e) => {
-    appt.staff = e.target.value;
-    store.notify();
-    showToast(`Personel "${appt.staff}" olarak güncellendi`, 'success');
-  });
 
 
   const planNames = { '1m': '1 Aylık', '3m': '3 Aylık', '6m': '6 Aylık', '12m': '12 Aylık' };
