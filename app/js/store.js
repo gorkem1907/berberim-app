@@ -466,6 +466,15 @@ class Store {
     return Array.from(map.values()).sort((a, b) => b.totalDebt - a.totalDebt);
   }
 
+  findAppointmentConflict(date, time, staff = '') {
+    return (this.state.appointments || []).find(a =>
+      a.date === date &&
+      a.time === time &&
+      a.status !== 'done' &&
+      (!staff || !a.staff || a.staff === staff)
+    ) || null;
+  }
+
   addAppointment({ date, time, staff, customerName, phone = '', service, price, paymentMethod = 'bekliyor' }) {
     this.ensureCustomer(customerName, phone);
     const id = 'a_' + Date.now();

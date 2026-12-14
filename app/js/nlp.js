@@ -389,6 +389,14 @@ export function processVoiceCommand(rawText) {
     };
   }
 
+  const conflict = store.findAppointmentConflict(dateISO, time, 'Usta');
+  if (conflict) {
+    return {
+      ok: false,
+      message: `⚠️ ${dayLabel} saat ${time}'te zaten ${conflict.customerName} randevusu var! Başka bir saat söyleyin.`
+    };
+  }
+
   store.addAppointment(apptPayload);
   store.setSelectedDate(dateISO);
 
